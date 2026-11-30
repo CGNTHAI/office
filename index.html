@@ -45,6 +45,7 @@ button{font:inherit;color:inherit}
 .ef .row .sels{display:flex;gap:6px;flex-wrap:wrap}
 .ef .wkl{grid-column:1/-1;font-size:12px;color:#8a5a00;font-weight:600}
 .ef .wkb{background:#fff7e0;border-color:#e6c15a}
+.ef .cinfo{font-size:12.5px;color:#7a4a00;background:#fff4d6;border-radius:10px;padding:8px 11px;margin:0 0 8px}
 .absadm{margin-top:14px;padding:10px;border:1px dashed #9bd3b0;border-radius:12px;background:#f3fbf6}.absadm h3{margin:0 0 6px}
 .absk{display:flex;flex-wrap:wrap;gap:10px;font-size:14px;margin-bottom:6px}.absd{display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:6px}.absd input{flex:1;padding:5px;border:1px solid #ccc;border-radius:8px}
 .absl{list-style:none;padding:0;margin:8px 0 0;font-size:13px}.absl li{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #dfe9e2}.absl button{border:0;background:none;color:#a33;cursor:pointer}
@@ -319,6 +320,7 @@ body[data-sky=night] .wallstrip{background-color:#9fb8b4}
 .tasks .ko{font-size:14.5px}
 .tasks .th{font-family:var(--thai);font-size:12.5px;color:var(--ink-soft)}
 .tasks .pt{font-size:11px}
+.tasks .carry{display:inline-block;font-size:11px;color:#8a5a00;background:#fff4d6;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}
 .empty{color:var(--ink-soft);font-size:14px;background:#f4f1ec;border-radius:12px;padding:12px}
 .routine{display:flex;flex-wrap:wrap;gap:6px}
 .routine span{background:#eef3f2;border-radius:8px;padding:2px 9px;font-size:12.5px}
@@ -805,8 +807,27 @@ const absIcon = a => a.type==="trip" ? "✈️" : (String(a.ko||"").includes("�
 const showBack = a => a.type==="trip" || a.to > a.from;   // 하루짜리 연차·반차는 복귀일을 말하지 않음
 const md = s => { const d=parse(s); return `${d.getUTCMonth()+1}/${d.getUTCDate()}`; };
 function report(id, date){ return (D.days[date]||{})[id]; }
-function weekGoals(id, date){ return (D.weeks[monday(date)]||{})[id]; }
-function lastWeek(id, date){ return (D.weeks[addDays(monday(date),-7)]||{})[id]; }
+const isWeekDone = t => t?.s==="done" || t?.s==="final";
+function rawWeekGoals(id, mon){ return (D.weeks[mon]||{})[id]; }
+function carryItems(id, mon){
+  const prev = rawWeekGoals(id, addDays(mon,-7));
+  if (!prev || !prev.length) return [];
+  return prev.filter(t=>!isWeekDone(t)).map(t=>{
+    const c = {...t, s: t.s==="moved" ? "plan" : (t.s||"plan"), carry: 1};
+    delete c.tat; delete c.tnt;
+    return c;
+  });
+}
+function isAutoCarryWeek(id, date){
+  const mon = monday(date);
+  return mon===monday(D.current) && !(rawWeekGoals(id,mon)?.length) && carryItems(id,mon).length>0;
+}
+function weekGoals(id, date){
+  const mon = monday(date), saved = rawWeekGoals(id, mon);
+  if (saved && saved.length) return saved;
+  return mon===monday(D.current) ? carryItems(id, mon) : saved;
+}
+function lastWeek(id, date){ return rawWeekGoals(id, addDays(monday(date),-7)); }
 function stateOf(r){
   if (!r || !r.tasks || !r.tasks.length) return "away";
   const s = r.tasks.map(t=>t.s);
@@ -1341,7 +1362,7 @@ function taskList(arr){
     <span class="ko">${esc(tText(t))}</span>
     ${LANG!=="th" && t.th && t.th!==t.ko?`<span class="th">${esc(t.th)}</span>`:""}
     ${noteText(t)?`<span class="note">↳ ${esc(noteText(t))}</span>`:""}
-    <span class="pt" style="color:${p.color}">● ${esc(p.ko)}</span></li>`;}).join("")}</ul>`;
+    <span class="pt" style="color:${p.color}">● ${esc(p.ko)}${t.carry?`<span class="carry">↩️ ${T("지난주 이월","ยกมาจากสัปดาห์ที่แล้ว")}</span>`:""}</span></li>`;}).join("")}</ul>`;
 }
 
 /* 지사장 상태: 출근 / 미팅 중 / 퇴근 (관리자만 변경, office_events/director_status) */
@@ -1750,12 +1771,12 @@ async function syncWeek(id, date, tasks){
   const linked = tasks.filter(t=>t.wk); if(!linked.length) return;
   const mon = monday(date), wid = "week_"+mon+"_"+id;
   const goals = clone(weekGoals(id,date)||[]); if(!goals.length) return;
-  let changed = false;
+  let changed = !(rawWeekGoals(id,mon)?.length);
   goals.forEach((g,i)=>{ const k = g.k || ("i"+i);
     const t = linked.find(x=>x.wk===k); if(!t) return;
     if(!g.k){ g.k = k; changed = true; }
     const ns = t.s==="final" ? "final" : t.s==="blocked" ? "blocked" : (t.s==="done"||t.s==="doing") ? "doing" : null;
-    if(ns && g.s!=="final" && g.s!==ns){ g.s = ns; changed = true; }
+    if(ns && !isWeekDone(g) && g.s!==ns){ g.s = ns; changed = true; }
     if(t.s==="final" && g.s!=="final"){ g.s="final"; changed = true; }
   });
   if(!changed) return;
@@ -1773,8 +1794,9 @@ function openEdit(id, kind){
   const isOut = kind==="out";
   const night = isOut && nowMin() < 5*60;               // 자정 넘어 퇴근: 전날 업무로 기록
   const date = isW ? monday(dates[idx]) : night ? addDays(D.current,-1) : dates[idx], r = isW ? {tasks: weekGoals(id,dates[idx])||[]} : report(id,date);
+  const autoCarry = isW && isAutoCarryWeek(id, dates[idx]);
   const docId = (isW?"week_":"") + date + "_" + id;
-  const rows = (r?.tasks||[]).map(t=>({p:t.p||"", txt:tText(t), s:t.s||"plan", note:noteText(t), orig:t, wk:t.wk||""}));
+  const rows = (r?.tasks||[]).map(t=>({p:t.p||"", txt:tText(t), s:t.s||"plan", note:noteText(t), orig:t, wk:t.wk||"", carry:t.carry?1:0}));
   if(!rows.length) rows.push({p:"",txt:"",s:"plan"});
   const ci = ((D.checkin||{})[date]||{})[id];
   const projOpts = sel => { const isC = typeof sel==="string" && sel.startsWith("c:");
@@ -1787,7 +1809,7 @@ function openEdit(id, kind){
       + (PROJ_C.length ? `<option value="__m">⚙️ ${T("프로젝트 목록 정리","จัดการรายการโปรเจกต์")}</option>` : ""); };
   const pcVal = p => typeof p==="string" && p.startsWith("c:") ? esc(p.slice(2)) : "";
   const stOpts = sel => ["plan","doing","done","final","blocked","moved"].map(k=>`<option value="${k}" ${k===sel?"selected":""}>${esc(stLabel(k))}</option>`).join("");
-  const rowHTML = rw => `<div class="row" ${rw.wk?`data-wk="${esc(rw.wk)}"`:""}>${rw.wk?`<div class="wkl">🎯 ${T("이번 주 목표와 연결됨","เชื่อมกับเป้าหมายสัปดาห์")}</div>`:""}<div class="sels"><select class="rp" title="${T("프로그램","รายการ")}">${projOpts(rw.p || (rw.txt ? guessProj(rw.txt) : ""))}</select><input class="rpc" maxlength="30" placeholder="${T("새 프로젝트 이름","ชื่อโปรเจกต์ใหม่")}" value="" hidden><select class="rs">${stOpts(rw.s)}</select></div><button type="button" class="del" title="ลบ">✕</button><textarea class="rt" rows="2" placeholder="${T("할 일을 적어 주세요","พิมพ์งานที่จะทำ")}">${esc(rw.txt)}</textarea><textarea class="rn" rows="2" ${(rw.s||"plan")==="plan"?"hidden":""} placeholder="${T("💬 진행 상황 설명 (선택)","💬 อธิบายความคืบหน้า (ไม่บังคับ)")}">${esc(rw.note||"")}</textarea></div>`;
+  const rowHTML = rw => `<div class="row" ${rw.wk?`data-wk="${esc(rw.wk)}"`:""}${rw.carry?' data-carry="1"':""}>${rw.wk?`<div class="wkl">🎯 ${T("이번 주 목표와 연결됨","เชื่อมกับเป้าหมายสัปดาห์")}</div>`:rw.carry?`<div class="wkl">↩️ ${T("지난주 미완료 이월","ยกมาจากงานค้างสัปดาห์ที่แล้ว")}</div>`:""}<div class="sels"><select class="rp" title="${T("프로그램","รายการ")}">${projOpts(rw.p || (rw.txt ? guessProj(rw.txt) : ""))}</select><input class="rpc" maxlength="30" placeholder="${T("새 프로젝트 이름","ชื่อโปรเจกต์ใหม่")}" value="" hidden><select class="rs">${stOpts(rw.s)}</select></div><button type="button" class="del" title="ลบ">✕</button><textarea class="rt" rows="2" placeholder="${T("할 일을 적어 주세요","พิมพ์งานที่จะทำ")}">${esc(rw.txt)}</textarea><textarea class="rn" rows="2" ${(rw.s||"plan")==="plan"&&!rw.note?"hidden":""} placeholder="${T("💬 진행 상황 설명 (선택)","💬 อธิบายความคืบหน้า (ไม่บังคับ)")}">${esc(rw.note||"")}</textarea></div>`;
   const nowHM = () => { const n=nowBKK(); return String(n.getUTCHours()).padStart(2,"0")+":"+String(n.getUTCMinutes()).padStart(2,"0"); };
   document.getElementById("dbody").innerHTML = `
     <div class="dhead">${avatar(st, stateOf(r), false)}<div><h2>${esc(st.name)}</h2><div class="meta">${isW ? `${T("이번 주 목표","เป้าหมายสัปดาห์นี้")} · ${label(date)}${T(" 주","")}` : label(date)}</div></div></div>
@@ -1799,9 +1821,11 @@ function openEdit(id, kind){
         <button type="button" class="split" id="splitBtn">✨ ${T("목록으로 정리하기","จัดเป็นรายการ")}</button>
       </div>
       <div id="mOne">
+        ${autoCarry?`<div class="cinfo">↩️ ${T("지난주 완료되지 않은 목표가 자동으로 들어왔어요. 필요 없는 항목은 ✕로 지우고 저장하세요.","เป้าหมายที่ยังไม่เสร็จจากสัปดาห์ที่แล้วถูกดึงมาให้อัตโนมัติ หากไม่ต้องการให้กด ✕ ลบแล้วบันทึกครับ")}</div>`:""}
         <div id="rows">${rows.map(rowHTML).join("")}</div>
         <button type="button" class="add" id="addRow">+ ${T("할 일 추가","เพิ่มงาน")}</button>
         ${!isW && (weekGoals(id,date)||[]).length ? `<button type="button" class="add wkb" id="fromWeek">🎯 ${T("이번 주 목표에서 가져오기","ดึงจากเป้าหมายสัปดาห์นี้")}</button>` : ""}
+        ${isW && !autoCarry && carryItems(id,date).length ? `<button type="button" class="add wkb" id="fromLastWeek">↩️ ${T("지난주 미완료 가져오기","ดึงงานค้างจากสัปดาห์ที่แล้ว")}</button>` : ""}
         <p class="hint">${T("내용과 상태를 확인하고 저장하세요.","ตรวจสอบงานและสถานะ แล้วกดบันทึก")}</p>
       </div>
       <div class="acts"><button type="button" id="efCancel">${T("취소","ยกเลิก")}</button><button type="submit" class="pri" id="efSave">${isOut ? T("🏠 퇴근","🏠 กลับบ้าน") : T("저장","บันทึก")}</button></div>${isOut?`<p class="hint">${T("오늘 한 일의 상태를 정리하고 퇴근을 누르세요.","อัปเดตสถานะงานวันนี้ แล้วกด กลับบ้าน")}</p>`:""}
@@ -1814,7 +1838,7 @@ function openEdit(id, kind){
       if (sel.value==="__m"){ sel.value = sel.dataset.prev||""; manageProjects(()=>{ f.querySelectorAll(".rp").forEach(x=>{ const v=x.value; x.innerHTML=projOpts(v); x.value=v; }); }); return; }
       sel.dataset.prev = sel.value;
       const c=sel.closest(".row").querySelector(".rpc"); c.hidden = sel.value!=="__c"; if(!c.hidden) c.focus(); }; });
-    f.querySelectorAll(".rs").forEach(sel=>sel.onchange=()=>{ const n=sel.closest(".row").querySelector(".rn"); n.hidden = sel.value==="plan"; if(!n.hidden && !n.value) n.focus(); }); };
+    f.querySelectorAll(".rs").forEach(sel=>sel.onchange=()=>{ const n=sel.closest(".row").querySelector(".rn"); n.hidden = sel.value==="plan" && !n.value.trim(); if(!n.hidden && !n.value) n.focus(); }); };
   bindDel();
   f.querySelector("#addRow").onclick = () => { f.querySelector("#rows").insertAdjacentHTML("beforeend", rowHTML({p:"",txt:"",s:"plan"})); bindDel(); f.querySelector("#rows .row:last-child textarea").focus(); };
   const setMode = m => { f.querySelector("#mBulk").hidden = m!=="bulk"; f.querySelector("#mOne").hidden = m!=="one"; f.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b.dataset.m===m)); f.querySelector("#efSave").hidden = m==="bulk"; };
@@ -1846,7 +1870,7 @@ function openEdit(id, kind){
   f.addEventListener("focusout", e=>{ setTimeout(()=>{ if(!f.contains(document.activeElement) || !(document.activeElement instanceof HTMLTextAreaElement)) mbar.hidden=true; },150); });
   const fw = f.querySelector("#fromWeek");
   if (fw) fw.onclick = () => {
-    const goals = (weekGoals(id,date)||[]).map((g,i)=>({g,i})).filter(({g})=>g.s!=="final");
+    const goals = (weekGoals(id,date)||[]).map((g,i)=>({g,i})).filter(({g})=>!isWeekDone(g));
     const used = new Set([...f.querySelectorAll("#rows .row[data-wk]")].map(r=>r.dataset.wk));
     if(!goals.length){ alertLite(T("남은 주간 목표가 없어요","ไม่มีเป้าหมายที่เหลือครับ")); return; }
     admModal(`<h3>🎯 ${T("오늘 할 목표를 골라 주세요","เลือกเป้าหมายที่จะทำวันนี้")}</h3>
@@ -1862,6 +1886,24 @@ function openEdit(id, kind){
       };
     });
   };
+  const flw = f.querySelector("#fromLastWeek");
+  if (flw) flw.onclick = () => {
+    const prev = carryItems(id, date);
+    const curTxt = new Set([...f.querySelectorAll("#rows .rt")].map(x=>x.value.trim()).filter(Boolean));
+    const avail = prev.map((g,i)=>({g,i})).filter(({g})=>!curTxt.has(tText(g)) && !curTxt.has(g.ko||"") && !curTxt.has(g.th||""));
+    if(!avail.length){ alertLite(T("가져올 지난주 미완료 목표가 없어요","ไม่มีงานค้างจากสัปดาห์ที่แล้วให้ดึงครับ")); return; }
+    admModal(`<h3>↩️ ${T("지난주 미완료 목표 가져오기","ดึงงานค้างจากสัปดาห์ที่แล้ว")}</h3>
+      <div class="wkpick">${avail.map(({g,i})=>`<label><input type="checkbox" value="${i}" checked> <span>${esc(tText(g))}</span> <em style="color:${proj(g.p).color}">${esc(proj(g.p).ko)}</em></label>`).join("")}</div>
+      <div class="row"><button type="button" id="lwX">${T("취소","ยกเลิก")}</button><button type="button" class="pri" id="lwOk">${T("가져오기","ดึงมา")}</button></div>`, w=>{
+      w.querySelector("#lwX").onclick=()=>w.remove();
+      w.querySelector("#lwOk").onclick=()=>{
+        const pick=[...w.querySelectorAll("input:checked")].map(x=>+x.value);
+        f.querySelectorAll("#rows .row").forEach(r=>{ if(!r.querySelector(".rt").value.trim()) r.remove(); });
+        f.querySelector("#rows").insertAdjacentHTML("beforeend", pick.map(i=>{ const g=prev[i], rw={p:g.p||"", txt:tText(g), s:g.s||"plan", note:noteText(g), orig:g, carry:1}; rows.push(rw); return rowHTML(rw); }).join(""));
+        bindDel(); w.remove();
+      };
+    });
+  };
   f.querySelector("#efCancel").onclick = () => openDrawer(id);
   const rm = f.querySelector("#efRm");
   if(rm) rm.onclick = async () => { if(rm.dataset.ok!=="1"){ rm.dataset.ok="1"; rm.textContent="한 번 더 누르면 지워져요 (원래 보고로 돌아가요)"; return; }
@@ -1873,7 +1915,9 @@ function openEdit(id, kind){
       const o = rows.find(x=>x.orig && x.txt===txt)?.orig;
       const t = o ? {p, ko:o.ko||txt, th:o.th||txt, s:sv} : {p, ko:txt, th:txt, s:sv};
       if (row.dataset.wk) t.wk = row.dataset.wk;
-      const nt = sv==="plan" ? "" : row.querySelector(".rn").value.trim();
+      if (isW && o?.k) t.k = o.k;
+      if (isW && row.dataset.carry) t.carry = 1;
+      const rnEl = row.querySelector(".rn"), nt = rnEl.hidden ? "" : rnEl.value.trim();
       if (nt){ if (o && nt===noteText(o)) { if(o.n) t.n=o.n; if(o.nth) t.nth=o.nth; } else { t.nth=nt; t.n=nt; } } else if (o && o.n && !o.nth && sv!=="plan" && LANG==="th") t.n=o.n;
       // 태그를 쓴 시각 (아침=노랑, 저녁=보라 구분용). 내용이 그대로면 처음 시각 유지
       const pvT = STAFF_DOCS[docId]?.tasks||[], has = (...a)=>a.some(x=>mentionsIn(x).size);
