@@ -47,7 +47,7 @@ button{font:inherit;color:inherit}
 .ef .wkb{background:#fff7e0;border-color:#e6c15a}
 .ef .cinfo{font-size:12.5px;color:#7a4a00;background:#fff4d6;border-radius:10px;padding:8px 11px;margin:0 0 8px}
 .absadm{margin-top:14px;padding:10px;border:1px dashed #9bd3b0;border-radius:12px;background:#f3fbf6}.absadm h3{margin:0 0 6px}
-.absk{display:flex;flex-wrap:wrap;gap:10px;font-size:14px;margin-bottom:6px}.absd{display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:6px}.absd input{flex:1;padding:5px;border:1px solid #ccc;border-radius:8px}
+.absk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:13.5px;margin-bottom:8px}.absk label{white-space:nowrap}.absd{display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:6px}.absd input{flex:1;padding:5px;border:1px solid #ccc;border-radius:8px}
 .absl{list-style:none;padding:0;margin:8px 0 0;font-size:13px}.absl li{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #dfe9e2}.absl button{border:0;background:none;color:#a33;cursor:pointer}
 .wkpick{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:50vh;overflow:auto}.wkpick label{display:flex;gap:8px;align-items:flex-start;font-size:14px;background:#f6f3ee;border-radius:10px;padding:8px}.wkpick input{width:auto!important;flex:none;margin:3px 0 0;padding:0}.wkpick span{flex:1;text-align:left}.wkpick em{font-style:normal;font-size:11px;margin-left:auto;white-space:nowrap}
 .tagbox{position:absolute;top:96px;left:calc(50% + 58px);width:96px;display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
@@ -1379,7 +1379,7 @@ function dirStatus(date){
   return s;
 }
 
-/* 관리자: 직원 연차·병가 직접 등록 */
+/* 관리자: 직원 연차·병가·대휴 직접 등록 */
 const ABS_KIND = {
   leave:  {ko:"연차", th:"ลางาน"},
   am:     {ko:"오전 반차", th:"ลาครึ่งวันเช้า", half:"am"},
@@ -1387,11 +1387,14 @@ const ABS_KIND = {
   sick:   {ko:"병가", th:"ลาป่วย", lbl:"병가 (하루)"},
   sickam: {ko:"오전 병가", th:"ลาป่วยครึ่งวันเช้า", half:"am"},
   sickpm: {ko:"오후 병가", th:"ลาป่วยครึ่งวันบ่าย", half:"pm"},
+  comp:   {ko:"대휴", th:"หยุดชดเชย", lbl:"대휴 (하루)"},
+  compam: {ko:"오전 대휴", th:"หยุดชดเชยครึ่งวันเช้า", half:"am"},
+  comppm: {ko:"오후 대휴", th:"หยุดชดเชยครึ่งวันบ่าย", half:"pm"},
 };
 function absAdminHTML(id){
   const mine = Object.entries(FEV).filter(([k,e])=>e.kind==="absence" && e.id===id && e.to>=addDays(D.current,-7)).sort((a,b)=>a[1].from.localeCompare(b[1].from));
   const d = dates[idx] || D.current;
-  return `<div class="absadm"><h3>📅 연차·병가 등록 <small>관리자</small></h3>
+  return `<div class="absadm"><h3>📅 연차·병가·대휴 등록 <small>관리자</small></h3>
     <div class="absk">${Object.entries(ABS_KIND).map(([k,v],i)=>`<label><input type="radio" name="absK" value="${k}" ${i?"":"checked"}> ${v.lbl||v.ko}</label>`).join("")}</div>
     <div class="absd"><input type="date" id="absF" value="${d}"> ~ <input type="date" id="absE" value="${d}"></div>
     <button type="button" class="editbtn" style="background:#2f8f4e" onclick="addAbs('${id}')">등록</button><div class="msg" id="absM"></div>
@@ -1404,7 +1407,7 @@ async function addAbs(id){
   if(e<f){ m.textContent="끝나는 날이 시작일보다 빨라요."; return; }
   const v=ABS_KIND[k]; let ko=v.ko, th=v.th;
   if(k==="leave" && e>f){ ko="휴가"; th="ลาพักร้อน"; }       // 이틀 이상 연차 = 휴가
-  if(v.half && e>f){ m.textContent="반차는 하루만 골라 주세요."; return; }
+  if(v.half && e>f){ m.textContent="오전·오후 반차는 하루만 골라 주세요."; return; }
   const data={kind:"absence", id, from:f, to:e, type:"leave", ko, th, back:nextWorkday(e), src:"admin", at:ffs.serverTimestamp()};
   if(v.half) data.half=v.half;
   try{ await ffs.addDoc(ffs.collection(fdb,"office_events"), data); m.textContent="등록했어요."; setTimeout(()=>openDrawer(id),300); }catch(x){ m.textContent="저장하지 못했어요."; }
