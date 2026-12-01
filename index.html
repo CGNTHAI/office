@@ -49,6 +49,7 @@ button{font:inherit;color:inherit}
 .absadm{margin-top:14px;padding:10px;border:1px dashed #9bd3b0;border-radius:12px;background:#f3fbf6}.absadm h3{margin:0 0 6px}
 .absk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;font-size:13.5px;margin-bottom:8px}.absk label{white-space:nowrap}.absd{display:flex;gap:6px;align-items:center;font-size:14px;margin-bottom:6px}.absd input{flex:1;padding:5px;border:1px solid #ccc;border-radius:8px}
 .absl{list-style:none;padding:0;margin:8px 0 0;font-size:13px}.absl li{display:flex;justify-content:space-between;padding:4px 0;border-top:1px solid #dfe9e2}.absl button{border:0;background:none;color:#a33;cursor:pointer}
+.otadm{margin-top:12px;padding:10px 12px;border:1px dashed #c8b6e8;border-radius:12px;background:#f7f4fc;font-size:13.5px}.otadm label{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.otadm .otsub{font-size:12px;color:var(--ink-soft);margin:4px 0 0}.otadm .otopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.otadm select{flex:1;min-width:130px;padding:5px 7px;border:1px solid #d5cbe8;border-radius:8px;background:#fff;font-size:12.5px}
 .wkpick{display:flex;flex-direction:column;gap:8px;margin:10px 0;max-height:50vh;overflow:auto}.wkpick label{display:flex;gap:8px;align-items:flex-start;font-size:14px;background:#f6f3ee;border-radius:10px;padding:8px}.wkpick input{width:auto!important;flex:none;margin:3px 0 0;padding:0}.wkpick span{flex:1;text-align:left}.wkpick em{font-style:normal;font-size:11px;margin-left:auto;white-space:nowrap}
 .tagbox{position:absolute;top:96px;left:calc(50% + 58px);width:96px;display:flex;flex-direction:column;gap:4px;z-index:3;pointer-events:none}
 .tagbox .tg{background:#fff8c9;border:1px solid #e8d77a;border-radius:8px;padding:4px 6px;font-size:10.5px;line-height:1.3;text-align:left;box-shadow:0 1px 2px #0001;transform:rotate(1.5deg)}
@@ -868,10 +869,23 @@ function checkoutMin(id, date){ const d=STAFF_DOCS[date+"_"+id]; if(!d || !d.che
 function isWkend(date){ const g=parse(date).getUTCDay(); return g===0||g===6; }
 function prevWorkday(date){ let d=addDays(date,-1); while(isWkend(d)) d=addDays(d,-1); return d; }
 /* 야근 규정: 21:30 이후 퇴근 → 10:30 출근 또는 15:30 퇴근 / 22:30 → 11:30·14:30 / 23:30 → 13:30·12:30 */
-function otOf(id, date){
+/* 월요일은 재택근무이므로 화요일에는 자동 적용하지 않고, 관리자가 예외 체크한 경우만 적용 */
+const isMon = date => parse(date).getUTCDay()===1;
+const isTue = date => parse(date).getUTCDay()===2;
+function rawOtOf(id, date){
   const p = prevWorkday(date), m = checkoutMin(id, p) ?? updMin(id, p);
   const pick = STAFF_DOCS[p+"_"+id]?.ot || null;          // "late" = 늦게 출근, "early" = 일찍 퇴근
-  const o = otRule(m); return o ? {...o, pick} : null;
+  const o = otRule(m); return o ? {...o, pick, m} : null;
+}
+function otOf(id, date){
+  const raw = rawOtOf(id, date);
+  if (isTue(date)){
+    const ov = FEV["ot_allow_"+date+"_"+id];
+    if (!ov) return null;
+    const base = ov.in && ov.out ? {in:ov.in, out:ov.out} : (raw || {in:"10:30", out:"15:30"});
+    return {in:base.in, out:base.out, pick: ov.pick || null};
+  }
+  return raw;
 }
 function otRule(m){
   if (m==null) return null;
@@ -1416,6 +1430,47 @@ async function delAbs(k, id, btn){
   if(btn.dataset.ok!=="1"){ btn.dataset.ok="1"; btn.textContent="삭제?"; return; }
   try{ await ffs.deleteDoc(ffs.doc(fdb,"office_events",k)); openDrawer(id); }catch(x){ btn.textContent="✕"; }
 }
+/* 관리자: 화요일(전날 월요일 재택근무) 야근 보상 예외 체크 */
+const OT_TIERS = [["10:30","15:30","21:30+ (10:30 출근 / 15:30 퇴근)"],["11:30","14:30","22:30+ (11:30 출근 / 14:30 퇴근)"],["13:30","12:30","23:30+ (13:30 출근 / 12:30 퇴근)"]];
+function tueOtAdminHTML(id, date){
+  if (!isTue(date)) return "";
+  const key = "ot_allow_"+date+"_"+id, ov = FEV[key], raw = rawOtOf(id, date);
+  const hm = raw ? `${String(Math.floor(raw.m/60)%24).padStart(2,"0")}:${String(raw.m%60).padStart(2,"0")}` : "";
+  const curTier = ov ? `${ov.in}|${ov.out}` : raw ? `${raw.in}|${raw.out}` : "10:30|15:30";
+  const curPick = ov ? (ov.pick||"") : (raw?.pick && raw.pick!=="undec" ? raw.pick : "");
+  return `<div class="otadm">
+    <label><input type="checkbox" id="tueOtChk" ${ov?"checked":""} onchange="saveTueOt('${id}','${date}')"> 🌙 화요일 야근 보상 예외 적용 <small style="font-weight:400;color:var(--ink-soft)">관리자</small></label>
+    <div class="otsub">${raw ? `월요일 ${hm} 기록 있음 · 재택근무 기본 미적용` : "월요일은 재택근무라 야근 보상 기본 미적용 (예외 시 체크)"}</div>
+    <div class="otopts" ${ov?"":"hidden"}>
+      <select id="tueOtTier" onchange="saveTueOt('${id}','${date}')">${OT_TIERS.map(([a,b,l])=>`<option value="${a}|${b}" ${curTier===`${a}|${b}`?"selected":""}>${l}</option>`).join("")}</select>
+      <select id="tueOtPick" onchange="saveTueOt('${id}','${date}')">
+        <option value="" ${curPick===""?"selected":""}>늦은 출근·일찍 퇴근 모두 허용</option>
+        <option value="late" ${curPick==="late"?"selected":""}>늦은 출근만 적용</option>
+        <option value="early" ${curPick==="early"?"selected":""}>일찍 퇴근만 적용</option>
+      </select>
+    </div>
+    <div class="msg" id="tueOtM"></div>
+  </div>`;
+}
+async function saveTueOt(id, date){
+  const chk = document.getElementById("tueOtChk"), m = document.getElementById("tueOtM");
+  if (!chk || !fdb) return;
+  const key = "ot_allow_"+date+"_"+id;
+  chk.disabled = true;
+  try{
+    if (!chk.checked){
+      await ffs.deleteDoc(ffs.doc(fdb,"office_events",key));
+      delete FEV[key];
+    } else {
+      const [inT, outT] = (document.getElementById("tueOtTier")?.value || "10:30|15:30").split("|");
+      const pick = document.getElementById("tueOtPick")?.value || "";
+      const data = {kind:"ot_allow", id, date, in:inT, out:outT, pick, at:ffs.serverTimestamp()};
+      await ffs.setDoc(ffs.doc(fdb,"office_events",key), data);
+      FEV[key] = data;
+    }
+    render(); openDrawer(id);
+  }catch(x){ chk.disabled = false; if(m) m.textContent = "저장하지 못했어요."; }
+}
 async function addDirLeave(){
   const f=document.getElementById("dlF").value, e=document.getElementById("dlE").value, m=document.getElementById("dlM");
   if(!f){ m.textContent="시작일을 골라 주세요."; return; }
@@ -1592,6 +1647,7 @@ function openDrawer(id){
     ${adminUser && fdb && checkoutMin(id,date)!=null ? `<button class="editbtn" type="button" style="background:#fff;color:#a33;border:1px solid #e3b4b4" onclick="undoCheckout('${id}','${date}',this)">↩️ 퇴근 취소 (관리자) · ${esc(STAFF_DOCS[date+"_"+id].checkout)}</button>` : ""}
     ${inboxBtnHTML(id)}
     ${tagListHTML(id, date)}
+    ${adminUser && fdb ? tueOtAdminHTML(id, date) : ""}
     ${adminUser && fdb ? absAdminHTML(id) : ""}
     ${r?.routine?.length && LANG!=="th"?`<h3>일상 업무</h3><div class="routine">${r.routine.map(x=>`<span>${esc(x)}</span>`).join("")}</div>`:""}
     ${prevNote}
@@ -1956,7 +2012,7 @@ function openEdit(id, kind){
         data.early = reason.slice(0,80);
       }
     }
-    if (isOut){ const rule = otRule(hm2m(data.checkout));
+    if (isOut && !isMon(date)){ const rule = otRule(hm2m(data.checkout));
       if (rule){
         const pick = await new Promise(res=>admModal(`<h3>🌙 ${T("오늘 야근 수고했어요!","วันนี้ทำงานล่วงเวลา ขอบคุณมากครับ!")}</h3>
           <p>${T("내일은 어떻게 할까요?","พรุ่งนี้จะเลือกแบบไหนครับ?")}</p>
@@ -1987,7 +2043,7 @@ function evDate(s){ const d=parse(s); return `${d.getUTCMonth()+1}/${d.getUTCDat
 function dayDiff(a,b){ return Math.round((parse(a)-parse(b))/864e5); }
 function boardItems(){
   const today=D.current;
-  const all=[...(D.events||[]).map(e=>({...e,src:"file"})), ...(D.notices||[]).map(e=>({...e,kind:"notice",src:"file"})), ...Object.entries(FEV).filter(([k,e])=>e.kind!=="status" && e.kind!=="dirleave" && e.kind!=="absence" && e.kind!=="order").map(([k,e])=>({...e,_id:k,src:"fb"}))];
+  const all=[...(D.events||[]).map(e=>({...e,src:"file"})), ...(D.notices||[]).map(e=>({...e,kind:"notice",src:"file"})), ...Object.entries(FEV).filter(([k,e])=>e.kind!=="status" && e.kind!=="dirleave" && e.kind!=="absence" && e.kind!=="order" && e.kind!=="ot_allow").map(([k,e])=>({...e,_id:k,src:"fb"}))];
   const notices=all.filter(e=>e.kind==="notice" && (!e.until || e.until>=today) && (!e.date || e.date<=today || true)).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
   const events=all.filter(e=>e.kind!=="notice" && e.date && (e.end||e.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
   return {notices, events};
