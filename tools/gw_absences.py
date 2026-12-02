@@ -30,7 +30,7 @@ keep = [a for a in D.get("absences", []) if a.get("src") != "gw"]
 old_where = {a["id"]: a for a in D.get("absences", []) if a.get("type") == "trip"}
 out = []
 for e in evs:
-    m = re.match(r"\[(.+?)\]", e["title"]); k = m.group(1) if m else ""
+    m = re.match(r"\[(.+?)\]", e["title"]); k = re.sub(r"\(.*?\)", "", m.group(1)).strip() if m else ""
     if k not in KIND: continue
     nick = re.match(r"([^\(]+)", e["name"]).group(1).strip(); sid = NAME.get(nick)
     if not sid: continue
