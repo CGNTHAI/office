@@ -109,6 +109,15 @@ button{font:inherit;color:inherit}
 .ai-note{font-size:12px;color:var(--ink-soft);margin:4px 0 10px;line-height:1.45}
 .ai-ok{color:#1d7a46;font-size:12.5px;margin:6px 0 0}
 .ai-err{color:#c0392b;font-size:12.5px;margin:6px 0 0}
+.alerts .row.aitr-bar{border-left-color:#4b6fd8;background:#f2f6ff;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:default}
+.alerts .row.aitr-bar button{border:0;background:#2b4799;color:#fff;border-radius:8px;padding:5px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.alerts .row.aitr-bar button:hover:not(:disabled){filter:brightness(1.08)}
+.alerts .row.aitr-bar button:disabled{opacity:.65;cursor:wait}
+.ai-pend{background:#f2f6ff;border:1px solid #cdd8f6;border-radius:11px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.ai-pend button{border:0;background:#2b4799;color:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
+.ai-pend button:disabled{opacity:.6;cursor:wait}
+.ai-chk{display:flex;align-items:flex-start;gap:8px;font-size:13px;margin:4px 0 12px;cursor:pointer;line-height:1.4}
+.ai-chk input{width:auto!important;margin:3px 0 0;padding:0;flex:none}
 .admwrap{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:500}
 .admbox{background:#fff;border-radius:16px;padding:20px;width:min(340px,90vw);box-shadow:0 10px 30px #0003;font-size:14px}
 .admbox h3{margin:0 0 6px}.admbox p{margin:0 0 12px;color:#666;line-height:1.4}
@@ -973,6 +982,7 @@ function render(){
   document.getElementById("alerts").innerHTML = soon.map(a=>{const st=D.staff.find(s=>s.id===a.id);
     return `<button class="row info" data-id="${a.id}">${absIcon(a)} <b>${esc(st?.name||a.id)}</b> · ${a.from===a.to?md(a.from):md(a.from)+"–"+md(a.to)} ${esc(absKo(a))}${T(" 예정","")}${absWhere(a)?` (${esc(absWhere(a))})`:""}</button>`;}).join("") + alerts.map((a,i)=>`
     <button class="row ${a.t.s==='blocked'?'blocked':''}" data-id="${a.st.id}"><b>${esc(a.st.name)}</b> · ${esc(a.why)} — ${esc(a.t.ko)}</button>`).join("");
+  if (typeof syncAiPendingUI === "function") syncAiPendingUI(date);
 
   renderStreet(date);
   // floor (follows the real seating plan)
@@ -2228,6 +2238,8 @@ function alertLite(m){ admModal(`<p>${esc(m)}</p><div class="row"><button class=
 /* ===== Gemini AI 관리자 어시스턴트 (Interactions API v1 · 브라우저 localStorage 키 전용) ===== */
 const AI_KEY_STORAGE = "cgnGeminiApiKey";
 const AI_MODEL_STORAGE = "cgnGeminiModel";
+const AI_AUTO_TR_STORAGE = "cgnGeminiAutoTr";
+const THAI_RE = /[\u0E00-\u0E7F]/;
 const AI_MODELS = [
   ["gemini-4-hydrogen", "Gemini 4 Hydrogen (추천 · 빠름/균형)"],
   ["gemini-4-neon", "Gemini 4 Neon (고성능)"],
@@ -2235,9 +2247,13 @@ const AI_MODELS = [
 ];
 const aiBriefCache = {};
 let aiCalCache = null;
+let aiTrRunning = false, aiTrNotice = "", aiTrNoticeTimer = null, aiAutoTrTimer = null;
+const aiTrAttempted = new Set();
 
 function getAiKey(){ try{ return (localStorage.getItem(AI_KEY_STORAGE)||"").trim(); }catch(e){ return ""; } }
 function setAiKey(k){ try{ if(k) localStorage.setItem(AI_KEY_STORAGE, k.trim()); else localStorage.removeItem(AI_KEY_STORAGE); }catch(e){} }
+function getAiAutoTr(){ try{ return localStorage.getItem(AI_AUTO_TR_STORAGE) !== "0"; }catch(e){ return true; } }
+function setAiAutoTr(on){ try{ localStorage.setItem(AI_AUTO_TR_STORAGE, on ? "1" : "0"); }catch(e){} }
 function getAiModel(){
   try{
     const m = localStorage.getItem(AI_MODEL_STORAGE);
@@ -2260,7 +2276,7 @@ function extractInteractionText(resp){
   return texts.join("\n").trim();
 }
 
-async function callGeminiInteraction({ input, systemInstruction, model, apiKey }){
+async function callGeminiInteraction({ input, systemInstruction, model, apiKey, responseFormat }){
   const key = (apiKey || getAiKey()).trim();
   if (!key) throw new Error("NO_KEY");
   const body = {
@@ -2269,6 +2285,7 @@ async function callGeminiInteraction({ input, systemInstruction, model, apiKey }
     store: false,
   };
   if (systemInstruction) body.system_instruction = systemInstruction;
+  if (responseFormat) body.response_format = responseFormat;
   const res = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
     method: "POST",
     headers: {
@@ -2328,6 +2345,230 @@ async function aiFillTranslation(srcEl, dstEl, btn, dir, contextHint){
     alertLite("Gemini 번역 실패: " + (e.message || e));
   }finally{
     btn.disabled = false; btn.textContent = orig;
+  }
+}
+
+/* 미번역 태국어 업무 자동 감지 & 일괄 한국어 번역 → Firestore 반영 */
+function findPendingThaiItems(viewDate){
+  if (!D) return [];
+  const d0 = viewDate || dates[idx] || D.current;
+  const targetDays = new Set([d0, D.current].filter(Boolean));
+  const targetWeeks = new Set([...targetDays].map(d=>monday(d)));
+  const pend = [];
+  const collectTasks = (docId, kind, date, staffId, tasks, fromFs) => {
+    (tasks || []).forEach((t, i)=>{
+      const th = (t?.th || "").trim(), ko = (t?.ko || "").trim();
+      if (th && THAI_RE.test(th) && (!ko || ko === th)){
+        pend.push({ docId, kind, date, staffId, i, f: "ko", th, fromFs });
+      }
+      const nth = (t?.nth || "").trim(), n = (t?.n || "").trim();
+      if (nth && THAI_RE.test(nth) && (!n || n === nth)){
+        pend.push({ docId, kind, date, staffId, i, f: "n", th: nth, fromFs });
+      }
+    });
+  };
+  if (fdb){
+    Object.entries(STAFF_DOCS).forEach(([docId, doc])=>{
+      if (!doc || !Array.isArray(doc.tasks) || !doc.date || !doc.id) return;
+      const isW = docId.startsWith("week_");
+      if (isW ? targetWeeks.has(doc.date) : targetDays.has(doc.date)){
+        collectTasks(docId, isW ? "week" : "day", doc.date, doc.id, doc.tasks, true);
+      }
+    });
+  } else {
+    targetDays.forEach(d=>{
+      Object.entries((D.days||{})[d] || {}).forEach(([sid, rep])=>{
+        collectTasks(`${d}_${sid}`, "day", d, sid, rep?.tasks, false);
+      });
+    });
+    targetWeeks.forEach(w=>{
+      Object.entries((D.weeks||{})[w] || {}).forEach(([sid, tasks])=>{
+        collectTasks(`week_${w}_${sid}`, "week", w, sid, tasks, false);
+      });
+    });
+  }
+  return pend;
+}
+
+const aiItemSig = it => `${it.docId}|${it.i}|${it.f}|${it.th}`;
+
+function setAiTrNotice(msg, clearMs){
+  aiTrNotice = msg || "";
+  clearTimeout(aiTrNoticeTimer);
+  if (msg && clearMs){
+    aiTrNoticeTimer = setTimeout(()=>{ aiTrNotice = ""; if (D) syncAiPendingUI(dates[idx]); }, clearMs);
+  }
+  if (D) syncAiPendingUI(dates[idx]);
+}
+
+async function aiBatchTranslatePending({ auto = false } = {}){
+  if (aiTrRunning || !D) return { translated: 0, savedDocs: 0 };
+  if (!getAiKey()){
+    if (!auto) openAiModal("settings");
+    return { translated: 0, savedDocs: 0 };
+  }
+  if (PUBLIC && (!adminUser || !fdb)) return { translated: 0, savedDocs: 0 };
+  const all = findPendingThaiItems(dates[idx]);
+  const items = auto ? all.filter(it=>!aiTrAttempted.has(aiItemSig(it))) : all;
+  if (!items.length) return { translated: 0, savedDocs: 0 };
+
+  aiTrRunning = true;
+  items.forEach(it=>aiTrAttempted.add(aiItemSig(it)));
+  setAiTrNotice(`✨ 미번역 태국어 업무 ${items.length}건을 한국어로 번역하는 중…`);
+
+  const schema = {
+    type: "object",
+    properties: {
+      translations: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            idx: { type: "integer" },
+            ko: { type: "string" },
+          },
+          required: ["idx", "ko"],
+        },
+      },
+    },
+    required: ["translations"],
+  };
+  const systemInstruction = [
+    "You are a professional Thai-to-Korean translator for CGN THAI (a Christian media production office in Bangkok).",
+    "Translate each Thai workplace task or progress note into concise, natural Korean for an office dashboard.",
+    "Preserve every @mention (e.g. @Jay, @Ox, @Pin) EXACTLY as written, and keep episode numbers, week labels (W1, EP12), and dates clear.",
+    aiGlossaryPrompt(),
+    "Return ONLY JSON matching the schema.",
+  ].join("\n");
+
+  let translatedCount = 0, savedDocs = 0;
+  try{
+    const updatesByDoc = {};
+    for (let start = 0; start < items.length; start += 30){
+      const chunk = items.slice(start, start + 30);
+      const payload = chunk.map((it, idx)=>({
+        idx,
+        field: it.f === "n" ? "progress_note" : "task",
+        th: it.th,
+      }));
+      const raw = await callGeminiInteraction({
+        systemInstruction,
+        input: JSON.stringify(payload),
+        responseFormat: { type: "text", mime_type: "application/json", schema },
+      });
+      const parsed = JSON.parse(raw);
+      const byIdx = new Map();
+      for (const row of (parsed.translations || [])){
+        if (typeof row?.ko === "string" && row.ko.trim()) byIdx.set(Number(row.idx), row.ko.trim());
+      }
+      chunk.forEach((it, idx)=>{
+        const ko = byIdx.get(idx);
+        if (!ko) return;
+        (updatesByDoc[it.docId] ||= []).push({ ...it, ko });
+        translatedCount++;
+      });
+    }
+
+    for (const [docId, list] of Object.entries(updatesByDoc)){
+      if (fdb && adminUser && list[0].fromFs){
+        const ref = ffs.doc(fdb, "office_reports", docId);
+        let baseDoc = STAFF_DOCS[docId];
+        try{
+          const snap = await ffs.getDoc(ref);
+          if (snap.exists()) baseDoc = snap.data();
+        }catch(e){}
+        if (!baseDoc || !Array.isArray(baseDoc.tasks)) continue;
+        const nextTasks = clone(baseDoc.tasks);
+        let dirty = false;
+        for (const it of list){
+          const row = nextTasks[it.i];
+          if (!row) continue;
+          const srcField = it.f === "n" ? "nth" : "th";
+          if ((row[srcField] || "").trim() !== it.th) continue;
+          row[it.f] = it.ko;
+          dirty = true;
+        }
+        if (dirty){
+          await ffs.updateDoc(ref, { tasks: nextTasks });
+          if (STAFF_DOCS[docId]) STAFF_DOCS[docId] = { ...STAFF_DOCS[docId], tasks: nextTasks };
+          savedDocs++;
+        }
+      } else {
+        const first = list[0];
+        const targetArr = first.kind === "week"
+          ? ((D.weeks||{})[first.date]||{})[first.staffId]
+          : (((D.days||{})[first.date]||{})[first.staffId]||{}).tasks;
+        if (Array.isArray(targetArr)){
+          for (const it of list){
+            if (targetArr[it.i]) targetArr[it.i][it.f] = it.ko;
+          }
+          savedDocs++;
+        }
+      }
+    }
+
+    aiTrRunning = false;
+    if (translatedCount > 0){
+      if (!fdb) render();
+      setAiTrNotice(`✅ 태국어 업무 ${translatedCount}건 한국어 번역 완료${fdb ? " (Firestore 저장됨)" : " (로컬 미리보기)"}`, 6000);
+    } else {
+      setAiTrNotice("", 0);
+    }
+    return { translated: translatedCount, savedDocs };
+  }catch(e){
+    aiTrRunning = false;
+    setAiTrNotice(`⚠️ 태국어 업무 번역 실패: ${e.message || e}`, 8000);
+    if (!auto) alertLite("태국어 업무 번역 실패: " + (e.message || e));
+    return { translated: 0, savedDocs: 0, error: e };
+  }
+}
+
+function scheduleAutoTranslate(){
+  clearTimeout(aiAutoTrTimer);
+  aiAutoTrTimer = setTimeout(()=>{ aiBatchTranslatePending({ auto: true }); }, 900);
+}
+
+function syncAiPendingUI(viewDate){
+  const btn = document.getElementById("aiBtn");
+  const alertsEl = document.getElementById("alerts");
+  if (!D || STAFF){
+    if (btn) btn.textContent = "✨ AI";
+    return;
+  }
+  const pend = findPendingThaiItems(viewDate);
+  const cnt = pend.length;
+  if (btn){
+    btn.textContent = aiTrRunning ? "✨ AI · 번역 중…" : cnt > 0 ? `✨ AI (${cnt})` : "✨ AI";
+  }
+  if (alertsEl){
+    alertsEl.querySelectorAll(".aitr-bar").forEach(el=>el.remove());
+    if (aiTrNotice || cnt > 0){
+      const bar = document.createElement("div");
+      bar.className = "row aitr-bar";
+      if (aiTrRunning){
+        bar.innerHTML = `<span>${esc(aiTrNotice || `✨ 미번역 태국어 업무 ${cnt}건 번역 중…`)}</span>`;
+      } else if (cnt > 0){
+        const hasKey = !!getAiKey();
+        bar.innerHTML = `<span>🌐 미번역 태국어 업무 <b>${cnt}건</b>이 있어요${aiTrNotice ? ` · ${esc(aiTrNotice)}` : ""}</span><button type="button" id="aiBarRun">${hasKey ? "✨ 지금 한국어로 번역" : "⚙️ API 키 설정 후 번역"}</button>`;
+        bar.querySelector("#aiBarRun").onclick = () => aiBatchTranslatePending({ auto: false });
+      } else if (aiTrNotice){
+        bar.innerHTML = `<span>${esc(aiTrNotice)}</span>`;
+      }
+      alertsEl.prepend(bar);
+    }
+  }
+  const modalBox = document.getElementById("aiPendBox");
+  if (modalBox){
+    modalBox.innerHTML = cnt > 0
+      ? `<span>🌐 현재 날짜·이번 주 미번역 태국어 업무 <b>${cnt}건</b></span><button type="button" id="aiModalTrAll" ${aiTrRunning?"disabled":""}>${aiTrRunning?"번역 중…":"✨ 모두 한국어로 번역"}</button>`
+      : `<span>✅ 오늘·이번 주 미번역 태국어 업무가 모두 번역되어 있습니다.</span>`;
+    const b = modalBox.querySelector("#aiModalTrAll");
+    if (b) b.onclick = () => aiBatchTranslatePending({ auto: false });
+  }
+  if (!aiTrRunning && cnt > 0 && getAiKey() && getAiAutoTr() && (!PUBLIC || (adminUser && fdb))){
+    if (pend.some(it=>!aiTrAttempted.has(aiItemSig(it)))){
+      scheduleAutoTranslate();
+    }
   }
 }
 
@@ -2444,6 +2685,7 @@ function openAiModal(initialTab){
       </div>
     </div>
     <div id="aiP_tr" hidden>
+      <div class="ai-pend" id="aiPendBox"></div>
       <div class="ai-ctl">
         <select id="aiDir"><option value="ko2th">한국어 → 태국어 (공지·지시·메시지)</option><option value="th2ko">태국어 → 한국어 (직원 보고 확인)</option></select>
         <button type="button" class="pri" id="aiRunTr">✨ 번역하기</button>
@@ -2461,6 +2703,7 @@ function openAiModal(initialTab){
       <input id="aiKeyIn" type="password" placeholder="AIza..." value="${esc(getAiKey())}" autocomplete="off">
       <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">사용할 모델</label>
       <select id="aiModelSel" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px;font-size:14px">${AI_MODELS.map(([id,nm])=>`<option value="${id}" ${id===getAiModel()?"selected":""}>${esc(nm)}</option>`).join("")}</select>
+      <label class="ai-chk"><input id="aiAutoTrChk" type="checkbox" ${getAiAutoTr()?"checked":""}><span><b>관리자 화면에서 미번역 태국어 업무 자동 번역</b><br><small style="color:var(--ink-soft)">직원이 태국어로 입력한 오늘 업무·주간 목표를 감지하면 자동으로 한국어로 번역해 Firestore에 저장합니다.</small></span></label>
       <div class="row" style="justify-content:space-between">
         <button type="button" id="aiKeyDel" style="color:#a33">키 삭제</button>
         <div style="display:flex;gap:6px">
@@ -2550,15 +2793,20 @@ function openAiModal(initialTab){
       };
 
       // Settings tab
-      const keyIn = w.querySelector("#aiKeyIn"), modSel = w.querySelector("#aiModelSel"), msgEl = w.querySelector("#aiSetMsg");
+      const keyIn = w.querySelector("#aiKeyIn"), modSel = w.querySelector("#aiModelSel"), autoChk = w.querySelector("#aiAutoTrChk"), msgEl = w.querySelector("#aiSetMsg");
+      syncAiPendingUI(date);
       w.querySelector("#aiKeySave").onclick = () => {
         setAiKey(keyIn.value.trim());
         setAiModel(modSel.value);
+        setAiAutoTr(!!autoChk.checked);
+        aiTrAttempted.clear();
+        syncAiPendingUI(dates[idx]);
         msgEl.className = "ai-ok";
         msgEl.textContent = keyIn.value.trim() ? "✓ 이 브라우저에 저장되었습니다." : "API 키가 비워졌습니다.";
       };
       w.querySelector("#aiKeyDel").onclick = () => {
         keyIn.value = ""; setAiKey("");
+        syncAiPendingUI(dates[idx]);
         msgEl.className = "ai-ok"; msgEl.textContent = "브라우저에 저장된 API 키를 삭제했습니다.";
       };
       w.querySelector("#aiKeyTest").onclick = async () => {
@@ -2571,7 +2819,9 @@ function openAiModal(initialTab){
             model: modSel.value,
             input: "Reply with OK only.",
           });
-          setAiKey(k); setAiModel(modSel.value);
+          setAiKey(k); setAiModel(modSel.value); setAiAutoTr(!!autoChk.checked);
+          aiTrAttempted.clear();
+          syncAiPendingUI(dates[idx]);
           msgEl.className = "ai-ok"; msgEl.textContent = `✓ 연결 성공 (${modSel.value}): ${reply.slice(0, 40)}`;
         }catch(e){
           msgEl.className = "ai-err"; msgEl.textContent = "연결 실패: " + (e.message || e);
