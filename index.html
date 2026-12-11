@@ -92,6 +92,30 @@ button{font:inherit;color:inherit}
 .srcstaff{display:inline-block;font-size:11px;background:#e8f6ee;color:#1d7a46;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:middle}
 .admbtn{border:0;background:var(--paper);border-radius:999px;padding:6px 12px;cursor:pointer;font-size:13.5px;box-shadow:0 2px 0 #0002;margin-left:8px}
 .admbtn.on{background:var(--ink);color:#fff}
+.aibtn{background:linear-gradient(135deg,#fff6ec,#f6efe8);border:1px solid #e2cbb4;color:#6c3d1e;font-weight:700}
+.aibtn:hover{filter:brightness(.97)}
+.aitr{display:inline-flex;align-items:center;gap:4px;border:1px solid #e2cbb4;background:#fff7ef;color:#7a431d;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:600;cursor:pointer;margin:0 0 6px;width:fit-content}
+.aitr:hover:not(:disabled){background:#fdecd9}.aitr:disabled{opacity:.6;cursor:wait}
+.ai-tabs{display:flex;gap:6px;background:#f4f1ec;border-radius:12px;padding:4px;margin:10px 0 12px}
+.ai-tabs button{flex:1;border:0;background:transparent;border-radius:9px;padding:7px 8px;font-size:13px;cursor:pointer}
+.ai-tabs button.on{background:#fff;box-shadow:0 1px 3px #0002;font-weight:700}
+.ai-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}
+.ai-ctl select{border:1px solid #d8d4cc;border-radius:9px;padding:6px 9px;font-size:13px;background:#fff}
+.ai-out{background:#fbfaf6;border:1px solid #e6e0d5;border-radius:12px;padding:12px 14px;min-height:140px;max-height:48vh;overflow:auto;font-size:13.5px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.ai-out.muted{color:var(--ink-soft)}
+.ai-out h4{margin:10px 0 4px;font-size:14px;color:var(--ink)}.ai-out h4:first-child{margin-top:0}
+.ai-out ul{margin:2px 0 6px;padding-left:18px}.ai-out li{margin:2px 0}
+.ai-ta{width:100%;box-sizing:border-box;border:1px solid #d8d4cc;border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;min-height:74px;resize:vertical;margin-bottom:8px}
+.ai-note{font-size:12px;color:var(--ink-soft);margin:4px 0 10px;line-height:1.45}
+.ai-ok{color:#1d7a46;font-size:12.5px;margin:6px 0 0}
+.ai-err{color:#c0392b;font-size:12.5px;margin:6px 0 0}
+.alerts .row.aitr-bar{border-left-color:#c96c32;background:#fff7ef;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:default}
+.alerts .row.aitr-bar button{border:0;background:#8c4a1f;color:#fff;border-radius:8px;padding:5px 11px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.alerts .row.aitr-bar button:hover:not(:disabled){filter:brightness(1.08)}
+.alerts .row.aitr-bar button:disabled{opacity:.65;cursor:wait}
+.ai-pend{background:#fff7ef;border:1px solid #e2cbb4;border-radius:11px;padding:10px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.ai-pend button{border:0;background:#8c4a1f;color:#fff;border-radius:8px;padding:6px 11px;font-size:12.5px;font-weight:700;cursor:pointer}
+.ai-pend button:disabled{opacity:.6;cursor:wait}
 .admwrap{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:500}
 .admbox{background:#fff;border-radius:16px;padding:20px;width:min(340px,90vw);box-shadow:0 10px 30px #0003;font-size:14px}
 .admbox h3{margin:0 0 6px}.admbox p{margin:0 0 12px;color:#666;line-height:1.4}
@@ -102,7 +126,7 @@ button{font:inherit;color:inherit}
 .langsw{display:flex;background:var(--paper);border-radius:999px;padding:3px;box-shadow:0 2px 0 #0002;margin-left:auto}
 .langsw button{border:0;background:transparent;border-radius:999px;padding:5px 12px;cursor:pointer;font-size:13.5px}
 .langsw button.on{background:var(--ink);color:#fff}
-body.staff .alerts,body.staff #summary,body.staff .plaque .cnt,body.staff .chip.alert,body.staff .nameplate .q,body.staff .ownerlink{display:none!important}
+body.staff .alerts,body.staff #summary,body.staff .plaque .cnt,body.staff .chip.alert,body.staff .nameplate .q,body.staff .ownerlink,body.staff #aiBtn{display:none!important}
 html[lang=th] .kname,html[lang=th] .walker .tag em{display:none}
 html[lang=th] body{font-family:"Sarabun",var(--body)}
 .datenav{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:999px;padding:4px;box-shadow:0 2px 0 #0002}
@@ -416,7 +440,7 @@ body[data-sky=sunset] .street .sun{transform:translateY(40px);fill:#ff9a3c}
     <img class="brand-logo" src="brand/logo-128.png" alt="CGN THAI" width="48" height="48">
     <div><h1><span class="wm" aria-label="CGN THAI"></span> 오피스</h1><small>오늘 누가 무엇을 하고 있나요?</small></div>
   </div>
-  <div class="langsw" role="group" aria-label="언어 · ภาษา"><button data-lang="ko">한국어</button><button data-lang="th">ไทย</button></div><button class="admbtn" id="admBtn" type="button" hidden>🔒</button>
+  <div class="langsw" role="group" aria-label="언어 · ภาษา"><button data-lang="ko">한국어</button><button data-lang="th">ไทย</button></div><button class="admbtn aibtn" id="aiBtn" type="button" title="Claude AI 어시스턴트 (관리자 · 수동 실행)">✨ AI</button><button class="admbtn" id="admBtn" type="button" hidden>🔒</button>
   <div class="datenav" role="group" aria-label="날짜 이동">
     <button id="prev" aria-label="이전 날짜">◀</button>
     <div class="d" id="dateLabel">—</div>
@@ -956,6 +980,7 @@ function render(){
   document.getElementById("alerts").innerHTML = soon.map(a=>{const st=D.staff.find(s=>s.id===a.id);
     return `<button class="row info" data-id="${a.id}">${absIcon(a)} <b>${esc(st?.name||a.id)}</b> · ${a.from===a.to?md(a.from):md(a.from)+"–"+md(a.to)} ${esc(absKo(a))}${T(" 예정","")}${absWhere(a)?` (${esc(absWhere(a))})`:""}</button>`;}).join("") + alerts.map((a,i)=>`
     <button class="row ${a.t.s==='blocked'?'blocked':''}" data-id="${a.st.id}"><b>${esc(a.st.name)}</b> · ${esc(a.why)} — ${esc(a.t.ko)}</button>`).join("");
+  if (typeof syncAiPendingUI === "function") syncAiPendingUI(date);
 
   renderStreet(date);
   // floor (follows the real seating plan)
@@ -1520,6 +1545,7 @@ function dirOrderAdminHTML(){
     <div class="ef" id="doForm"><div class="row" style="grid-template-columns:1fr">
       <div class="ochips" id="doChips">${D.staff.map(x=>`<button type="button" data-id="${x.id}" data-n="${esc(x.name)}">@${esc(x.name)} <small style="opacity:.7">${esc(x.kname||"")}</small></button>`).join("")}</div>
       <textarea id="doK" rows="2" maxlength="200" placeholder="예) @Ox 리빙라이프 1차 편집 확인 부탁해요 (@ 입력 시 자동완성)"></textarea>
+      <button type="button" class="aitr" id="doTr">✨ Claude 태국어 번역</button>
       <textarea id="doT" rows="2" maxlength="200" placeholder="태국어 (선택) 예) รบกวนตรวจสอบตัดต่อ Living Life รอบแรกนะครับ"></textarea>
       <button type="button" class="add" id="doSend" style="background:#e5484d;color:#fff;border:0;font-weight:700">📢 지시 보내기</button>
       <p class="msg" id="doM"></p>
@@ -1562,6 +1588,8 @@ function bindDirOrderForm(){
   });
   form.addEventListener("focusout", ()=>{ setTimeout(()=>{ if(!form.contains(document.activeElement) || !(document.activeElement instanceof HTMLTextAreaElement)) mbar.hidden=true; },150); });
   document.getElementById("doSend").onclick = saveDirOrder;
+  const doTr = document.getElementById("doTr");
+  if (doTr) doTr.onclick = () => aiFillTranslation(koEl, thEl, doTr, "ko2th", "지사장님이 태국 직원에게 보내는 업무 지시 (@멘션은 그대로 유지)");
 }
 async function saveDirOrder(){
   if (!adminUser || !fdb) return;
@@ -1608,6 +1636,7 @@ function openDrawer(id){
         <h3>✏️ 상태 메시지 직접 입력${cur==="custom" && !(D.dirPresets||[]).some(p=>`${p.icon} ${p.ko}`===cs.msg)?" ✓":""}</h3>
         <div class="ef"><div class="row" style="grid-template-columns:1fr">
           <input id="dsK" maxlength="60" placeholder="예) 본사 화상회의 중" value="${cur==="custom"?esc(cs.msg||""):""}" style="border:1px solid #ddd;border-radius:8px;padding:8px;font-size:15px">
+          <button type="button" class="aitr" id="dsTr">✨ Claude 태국어 번역</button>
           <input id="dsT" maxlength="80" placeholder="태국어 (선택) 예) ประชุมออนไลน์กับสำนักงานใหญ่" value="${cur==="custom"?esc(cs.msg_th||""):""}" style="border:1px solid #ddd;border-radius:8px;padding:8px;font-size:14px">
           <div class="sels" style="gap:14px;font-size:14px">
             <label><input type="radio" name="dsA" id="dsIn" ${cur==="custom"&&cs.away?"":"checked"}> 🏢 자리에 있음</label>
@@ -1620,7 +1649,11 @@ function openDrawer(id){
           <button type="button" class="add" onclick="addDirLeave()">+ 등록</button><p class="msg" id="dlM"></p></div></div>
         ${lv.length?`<ul class="tasks">${lv.map(([k,e])=>`<li><b>🌴 ${(e.to||e.from)>e.from?"휴가":"연차"}</b> ${md(e.from)}${e.to&&e.to!==e.from?"~"+md(e.to):""} <button type="button" class="del" onclick="delDirLeave('${k}',this)" title="삭제">✕</button></li>`).join("")}</ul>`:""}`; })() : `<p class="hint">${T("지사장님 상태는 관리자 모드에서 바꿀 수 있어요.","")}</p>`}
       ${imgOf(id)?"":`<h3>캐릭터 꾸미기</h3><div id="pickerWrap">${pickerHTML(id)}</div>`}`;
-    if (adminUser && fdb) bindDirOrderForm();
+    if (adminUser && fdb) {
+      bindDirOrderForm();
+      const dsTr = document.getElementById("dsTr");
+      if (dsTr) dsTr.onclick = () => aiFillTranslation(document.getElementById("dsK"), document.getElementById("dsT"), dsTr, "ko2th", "지사장님 현재 상태 짧은 문구");
+    }
     showDrawer(); return;
   }
   const st = D.staff.find(s=>s.id===id); if(!st) return;
@@ -2105,16 +2138,20 @@ function openEvForm(id, mode){
   const isN = e.kind==="notice";
   admModal(`<h3>${isN?"📌 공지":"📅 일정"} ${id?"수정":"추가"}</h3>
     <form id="evF">${isN ? `<textarea id="evK" required placeholder="공지 내용 (한국어)" style="width:100%;box-sizing:border-box;min-height:70px;border:1px solid #ccc;border-radius:10px;padding:10px;font:inherit;margin-bottom:8px">${esc(e.ko||"")}</textarea>
+    <button type="button" class="aitr" id="evTr">✨ Claude 태국어 번역</button>
     <textarea id="evT" placeholder="ประกาศ (태국어 — 비우면 한국어로 보여요)" style="width:100%;box-sizing:border-box;min-height:60px;border:1px solid #ccc;border-radius:10px;padding:10px;font:inherit;margin-bottom:8px">${esc(e.th||"")}</textarea>
     <label style="font-size:13px">언제까지 붙여 둘까요? (비우면 직접 지울 때까지)</label><input id="evE" type="date" value="${esc(e.until||"")}">`
     : `<label style="font-size:13px">시작일</label><input id="evD" type="date" required value="${esc(e.date)}">
     <label style="font-size:13px">끝나는 날 (하루짜리면 비워 두세요)</label><input id="evE" type="date" value="${esc(e.end||"")}">
     <label style="font-size:13px">시간 (선택)</label><input id="evTm" type="time" value="${esc(e.time||"")}">
     <input id="evK" placeholder="일정 이름 (한국어)" required value="${esc(e.ko||"")}">
+    <button type="button" class="aitr" id="evTr">✨ Claude 태국어 번역</button>
     <input id="evT" placeholder="ชื่อกำหนดการ (태국어 — 비우면 한국어로 보여요)" value="${esc(e.th||"")}">`}
     <div class="row">${id?`<button type="button" id="evDel" style="margin-right:auto;color:#a33">삭제</button>`:""}<button type="button" id="evC">취소</button><button class="pri" type="submit">저장</button></div>
     <p id="evM" style="color:#c0392b;margin:8px 0 0"></p></form>`, w=>{
       w.querySelector("#evC").onclick=()=>w.remove();
+      const evTr=w.querySelector("#evTr");
+      if(evTr) evTr.onclick=()=>aiFillTranslation(w.querySelector("#evK"), w.querySelector("#evT"), evTr, "ko2th", isN?"오피스 게시판 공지사항":"오피스 주요 일정 제목");
       const del=w.querySelector("#evDel");
       if(del) del.onclick=async()=>{ if(del.dataset.ok!=="1"){ del.dataset.ok="1"; del.textContent="한 번 더 누르면 삭제"; return; } try{ await ffs.deleteDoc(ffs.doc(fdb,"office_events",id)); w.remove(); }catch(x){ w.querySelector("#evM").textContent="삭제하지 못했어요."; } };
       w.querySelector("#evF").onsubmit=async ev=>{ ev.preventDefault();
@@ -2195,6 +2232,569 @@ function toggleServer(){
   });
 }
 function alertLite(m){ admModal(`<p>${esc(m)}</p><div class="row"><button class="pri">OK</button></div>`, w=>w.querySelector("button").onclick=()=>w.remove()); }
+
+/* ===== Claude AI 관리자 어시스턴트 (수동 클릭 시에만 실행 · 브라우저 localStorage 키 전용) ===== */
+const AI_KEY_STORAGE = "cgnClaudeApiKey";
+const AI_MODEL_STORAGE = "cgnClaudeModel";
+const THAI_RE = /[\u0E00-\u0E7F]/;
+const AI_MODELS = [
+  ["claude-sonnet-5-5", "Claude Sonnet 5.5 (추천 · 자연스러운 번역/브리핑)"],
+  ["claude-haiku-5-5", "Claude Haiku 5.5 (초고속 · 최저 비용)"],
+  ["claude-opus-5-5", "Claude Opus 5.5 (최고 성능)"],
+];
+const aiBriefCache = {};
+let aiCalCache = null;
+let aiTrRunning = false, aiTrNotice = "", aiTrNoticeTimer = null;
+
+function getAiKey(){ try{ return (localStorage.getItem(AI_KEY_STORAGE)||"").trim(); }catch(e){ return ""; } }
+function setAiKey(k){ try{ if(k) localStorage.setItem(AI_KEY_STORAGE, k.trim()); else localStorage.removeItem(AI_KEY_STORAGE); }catch(e){} }
+function getAiModel(){
+  try{
+    const m = localStorage.getItem(AI_MODEL_STORAGE);
+    if (AI_MODELS.some(x=>x[0]===m)) return m;
+  }catch(e){}
+  return AI_MODELS[0][0];
+}
+function setAiModel(m){ try{ localStorage.setItem(AI_MODEL_STORAGE, m); }catch(e){} }
+
+async function callClaudeAPI({ input, systemInstruction, model, apiKey, maxTokens = 2048 }){
+  const key = (apiKey || getAiKey()).trim();
+  if (!key) throw new Error("NO_KEY");
+  const body = {
+    model: model || getAiModel(),
+    max_tokens: maxTokens,
+    messages: [{ role: "user", content: input }],
+  };
+  if (systemInstruction) body.system = systemInstruction;
+
+  let lastErr = null;
+  for (let attempt = 0; attempt < 2; attempt++){
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": key,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true",
+      },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(()=>({}));
+    if (!res.ok){
+      const msg = data?.error?.message || `HTTP ${res.status}`;
+      lastErr = new Error(msg);
+      if ((res.status === 429 || res.status === 529 || res.status >= 500) && attempt === 0){
+        await new Promise(r=>setTimeout(r, 900));
+        continue;
+      }
+      throw lastErr;
+    }
+    const text = (data?.content || []).filter(b=>b?.type === "text" && typeof b.text === "string").map(b=>b.text).join("\n").trim();
+    if (!text) throw new Error("응답 텍스트가 비어 있습니다.");
+    return text;
+  }
+  throw lastErr || new Error("Claude API 호출에 실패했습니다.");
+}
+
+function parseJsonFromClaude(raw){
+  const cleaned = String(raw || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  try{ return JSON.parse(cleaned); }
+  catch(e){
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    if (m) return JSON.parse(m[0]);
+    throw e;
+  }
+}
+
+function aiGlossaryPrompt(){
+  if (!D) return "";
+  const projs = Object.entries(D.projects || {}).map(([k,v])=>`- ${k.toUpperCase()} / ${v.th||v.ko} <-> ${v.ko||v.th}`).join("\n");
+  const names = [
+    ...(D.staff || []).map(s=>`@${s.name}${s.kname ? ` (${s.kname})` : ""}`),
+    D.director?.name ? `@${D.director.name}${D.director.kname ? ` (${D.director.kname})` : ""}` : "",
+  ].filter(Boolean).join(", ");
+  return `CGN THAI (방콕 기독교 미디어 제작 오피스) 용어집:\n${projs}\n직원 멘션: ${names}`;
+}
+
+async function aiTranslateText(text, dir, contextHint){
+  const clean = (text || "").trim();
+  if (!clean) throw new Error("번역할 내용을 먼저 입력해 주세요.");
+  const isKo2Th = dir === "ko2th";
+  const systemInstruction = [
+    isKo2Th
+      ? "You are a bilingual Korean-to-Thai workplace translator for CGN THAI in Bangkok. Translate Korean into natural, polite Thai suitable for office colleagues."
+      : "You are a bilingual Thai-to-Korean workplace translator for CGN THAI in Bangkok. Translate Thai into concise, natural Korean for an office dashboard.",
+    "Preserve every @mention (e.g. @Jay, @Ox, @Pin), dates, times, episode numbers, and emojis accurately.",
+    contextHint ? `Context: ${contextHint}` : "",
+    aiGlossaryPrompt(),
+    "Return ONLY the translated text without quotes, labels, or explanations.",
+  ].filter(Boolean).join("\n");
+  return await callClaudeAPI({ input: clean, systemInstruction, maxTokens: 1024 });
+}
+
+async function aiFillTranslation(srcEl, dstEl, btn, dir, contextHint){
+  if (!srcEl || !dstEl) return;
+  const src = srcEl.value.trim();
+  if (!src){ srcEl.focus(); alertLite("먼저 한국어 내용을 입력해 주세요."); return; }
+  if (!getAiKey()){ openAiModal("settings"); return; }
+  const orig = btn.textContent;
+  btn.disabled = true; btn.textContent = "✨ 번역 중…";
+  try{
+    const out = await aiTranslateText(src, dir || "ko2th", contextHint);
+    dstEl.value = out;
+    dstEl.dispatchEvent(new Event("input", { bubbles: true }));
+  }catch(e){
+    alertLite("Claude 번역 실패: " + (e.message || e));
+  }finally{
+    btn.disabled = false; btn.textContent = orig;
+  }
+}
+
+/* 미번역 태국어 업무 감지 (로컬 스캔 · API 미호출) 및 버튼 클릭 시 일괄 번역 → Firestore 반영 */
+function findPendingThaiItems(viewDate){
+  if (!D) return [];
+  const d0 = viewDate || dates[idx] || D.current;
+  const targetDays = new Set([d0, D.current].filter(Boolean));
+  const targetWeeks = new Set([...targetDays].map(d=>monday(d)));
+  const pend = [];
+  const collectTasks = (docId, kind, date, staffId, tasks, fromFs) => {
+    (tasks || []).forEach((t, i)=>{
+      const th = (t?.th || "").trim(), ko = (t?.ko || "").trim();
+      if (th && THAI_RE.test(th) && (!ko || ko === th)){
+        pend.push({ docId, kind, date, staffId, i, f: "ko", th, fromFs });
+      }
+      const nth = (t?.nth || "").trim(), n = (t?.n || "").trim();
+      if (nth && THAI_RE.test(nth) && (!n || n === nth)){
+        pend.push({ docId, kind, date, staffId, i, f: "n", th: nth, fromFs });
+      }
+    });
+  };
+  if (fdb){
+    Object.entries(STAFF_DOCS).forEach(([docId, doc])=>{
+      if (!doc || !Array.isArray(doc.tasks) || !doc.date || !doc.id) return;
+      const isW = docId.startsWith("week_");
+      if (isW ? targetWeeks.has(doc.date) : targetDays.has(doc.date)){
+        collectTasks(docId, isW ? "week" : "day", doc.date, doc.id, doc.tasks, true);
+      }
+    });
+  } else {
+    targetDays.forEach(d=>{
+      Object.entries((D.days||{})[d] || {}).forEach(([sid, rep])=>{
+        collectTasks(`${d}_${sid}`, "day", d, sid, rep?.tasks, false);
+      });
+    });
+    targetWeeks.forEach(w=>{
+      Object.entries((D.weeks||{})[w] || {}).forEach(([sid, tasks])=>{
+        collectTasks(`week_${w}_${sid}`, "week", w, sid, tasks, false);
+      });
+    });
+  }
+  return pend;
+}
+
+function setAiTrNotice(msg, clearMs){
+  aiTrNotice = msg || "";
+  clearTimeout(aiTrNoticeTimer);
+  if (msg && clearMs){
+    aiTrNoticeTimer = setTimeout(()=>{ aiTrNotice = ""; if (D) syncAiPendingUI(dates[idx]); }, clearMs);
+  }
+  if (D) syncAiPendingUI(dates[idx]);
+}
+
+async function aiBatchTranslatePending(){
+  if (aiTrRunning || !D) return { translated: 0, savedDocs: 0 };
+  if (!getAiKey()){ openAiModal("settings"); return { translated: 0, savedDocs: 0 }; }
+  if (PUBLIC && (!adminUser || !fdb)){ alertLite("관리자 로그인 후 번역할 수 있습니다."); return { translated: 0, savedDocs: 0 }; }
+  const items = findPendingThaiItems(dates[idx]);
+  if (!items.length){ setAiTrNotice("✅ 번역할 태국어 업무가 없습니다.", 3000); return { translated: 0, savedDocs: 0 }; }
+
+  aiTrRunning = true;
+  setAiTrNotice(`✨ 미번역 태국어 업무 ${items.length}건을 Claude로 번역하는 중…`);
+
+  const systemInstruction = [
+    "You are a professional Thai-to-Korean translator for CGN THAI (a Christian media production office in Bangkok).",
+    "Translate each Thai workplace task or progress note into concise, natural Korean for an office dashboard.",
+    "Preserve every @mention (e.g. @Jay, @Ox, @Pin) EXACTLY as written, and keep episode numbers, week labels (W1, EP12), and dates clear.",
+    aiGlossaryPrompt(),
+    'Return ONLY a valid JSON object in this exact format (no markdown, no extra text): {"translations":[{"idx":0,"ko":"한국어 번역"}]}',
+  ].join("\n");
+
+  let translatedCount = 0, savedDocs = 0;
+  try{
+    const updatesByDoc = {};
+    for (let start = 0; start < items.length; start += 30){
+      const chunk = items.slice(start, start + 30);
+      const payload = chunk.map((it, idx)=>({
+        idx,
+        field: it.f === "n" ? "progress_note" : "task",
+        th: it.th,
+      }));
+      const raw = await callClaudeAPI({
+        systemInstruction,
+        input: JSON.stringify(payload),
+        maxTokens: 4096,
+      });
+      const parsed = parseJsonFromClaude(raw);
+      const byIdx = new Map();
+      for (const row of (parsed.translations || [])){
+        if (typeof row?.ko === "string" && row.ko.trim()) byIdx.set(Number(row.idx), row.ko.trim());
+      }
+      chunk.forEach((it, idx)=>{
+        const ko = byIdx.get(idx);
+        if (!ko) return;
+        (updatesByDoc[it.docId] ||= []).push({ ...it, ko });
+        translatedCount++;
+      });
+    }
+
+    for (const [docId, list] of Object.entries(updatesByDoc)){
+      if (fdb && adminUser && list[0].fromFs){
+        const ref = ffs.doc(fdb, "office_reports", docId);
+        let baseDoc = STAFF_DOCS[docId];
+        try{
+          const snap = await ffs.getDoc(ref);
+          if (snap.exists()) baseDoc = snap.data();
+        }catch(e){}
+        if (!baseDoc || !Array.isArray(baseDoc.tasks)) continue;
+        const nextTasks = clone(baseDoc.tasks);
+        let dirty = false;
+        for (const it of list){
+          const row = nextTasks[it.i];
+          if (!row) continue;
+          const srcField = it.f === "n" ? "nth" : "th";
+          if ((row[srcField] || "").trim() !== it.th) continue;
+          row[it.f] = it.ko;
+          dirty = true;
+        }
+        if (dirty){
+          await ffs.updateDoc(ref, { tasks: nextTasks });
+          if (STAFF_DOCS[docId]) STAFF_DOCS[docId] = { ...STAFF_DOCS[docId], tasks: nextTasks };
+          savedDocs++;
+        }
+      } else {
+        const first = list[0];
+        const targetArr = first.kind === "week"
+          ? ((D.weeks||{})[first.date]||{})[first.staffId]
+          : (((D.days||{})[first.date]||{})[first.staffId]||{}).tasks;
+        if (Array.isArray(targetArr)){
+          for (const it of list){
+            if (targetArr[it.i]) targetArr[it.i][it.f] = it.ko;
+          }
+          savedDocs++;
+        }
+      }
+    }
+
+    aiTrRunning = false;
+    if (translatedCount > 0){
+      if (!fdb) render();
+      setAiTrNotice(`✅ 태국어 업무 ${translatedCount}건 한국어 번역 완료${fdb ? " (Firestore 저장됨)" : " (로컬 미리보기)"}`, 6000);
+    } else {
+      setAiTrNotice("", 0);
+    }
+    return { translated: translatedCount, savedDocs };
+  }catch(e){
+    aiTrRunning = false;
+    setAiTrNotice(`⚠️ 번역 실패: ${e.message || e}`, 8000);
+    alertLite("Claude 번역 실패: " + (e.message || e));
+    return { translated: 0, savedDocs: 0, error: e };
+  }
+}
+
+function syncAiPendingUI(viewDate){
+  const btn = document.getElementById("aiBtn");
+  const alertsEl = document.getElementById("alerts");
+  if (!D || STAFF){
+    if (btn) btn.textContent = "✨ AI";
+    return;
+  }
+  const cnt = findPendingThaiItems(viewDate).length;
+  if (btn){
+    btn.textContent = aiTrRunning ? "✨ AI · 번역 중…" : cnt > 0 ? `✨ AI (${cnt})` : "✨ AI";
+  }
+  if (alertsEl){
+    alertsEl.querySelectorAll(".aitr-bar").forEach(el=>el.remove());
+    if (aiTrNotice || cnt > 0){
+      const bar = document.createElement("div");
+      bar.className = "row aitr-bar";
+      if (aiTrRunning){
+        bar.innerHTML = `<span>${esc(aiTrNotice || `✨ 미번역 태국어 업무 ${cnt}건 번역 중…`)}</span>`;
+      } else if (cnt > 0){
+        const hasKey = !!getAiKey();
+        bar.innerHTML = `<span>🌐 미번역 태국어 업무 <b>${cnt}건</b>이 있어요${aiTrNotice ? ` · ${esc(aiTrNotice)}` : ""}</span><button type="button" id="aiBarRun">${hasKey ? "✨ Claude로 한국어 번역" : "⚙️ API 키 설정 후 번역"}</button>`;
+        bar.querySelector("#aiBarRun").onclick = () => aiBatchTranslatePending();
+      } else if (aiTrNotice){
+        bar.innerHTML = `<span>${esc(aiTrNotice)}</span>`;
+      }
+      alertsEl.prepend(bar);
+    }
+  }
+  const modalBox = document.getElementById("aiPendBox");
+  if (modalBox){
+    modalBox.innerHTML = cnt > 0
+      ? `<span>🌐 현재 날짜·이번 주 미번역 태국어 업무 <b>${cnt}건</b></span><button type="button" id="aiModalTrAll" ${aiTrRunning?"disabled":""}>${aiTrRunning?"번역 중…":"✨ Claude로 모두 번역"}</button>`
+      : `<span>✅ 오늘·이번 주 미번역 태국어 업무가 모두 번역되어 있습니다.</span>`;
+    const b = modalBox.querySelector("#aiModalTrAll");
+    if (b) b.onclick = () => aiBatchTranslatePending();
+  }
+}
+
+async function loadCalendarForAi(){
+  if (aiCalCache) return aiCalCache;
+  try{
+    const r = await fetch("calendar.json", { cache: "no-store" });
+    if (r.ok) aiCalCache = await r.json();
+  }catch(e){}
+  return aiCalCache;
+}
+
+function buildOfficeSnapshot(scope){
+  const date = dates[idx] || D.current;
+  const wk = monday(date);
+  const { notices, events } = boardItems();
+  const staffSummary = (D.staff || []).map(st=>{
+    const r = report(st.id, date);
+    const ab = absence(st.id, date);
+    const wg = weekGoals(st.id, date) || [];
+    const sd = STAFF_DOCS[date + "_" + st.id] || {};
+    const tasks = (r?.tasks || []).map(t=>({
+      project: proj(t.p).ko,
+      status: stLabel(t.s || "plan"),
+      text_ko: t.ko || "",
+      text_th: t.th || "",
+      note: t.n || t.nth || "",
+    }));
+    const item = {
+      name: st.name,
+      kname: st.kname || "",
+      team: st.team,
+      absence: ab ? `${absKo(ab)}${absWhere(ab) ? " (" + absWhere(ab) + ")" : ""}` : null,
+      checkin: ((D.checkin || {})[date] || {})[st.id] || null,
+      checkout: sd.checkout || null,
+      early_reason: sd.early || null,
+      ot: sd.ot || null,
+      today_tasks: tasks,
+    };
+    if (scope === "week"){
+      item.week_goals = wg.map(g=>({
+        project: proj(g.p).ko,
+        status: stLabel(g.s || "plan"),
+        text_ko: g.ko || "",
+        text_th: g.th || "",
+        note: g.n || g.nth || "",
+      }));
+    }
+    return item;
+  });
+
+  const upcomingBoard = [
+    ...notices.slice(0, 6).map(n=>({ type: "공지", title: n.ko || n.th, until: n.until || "" })),
+    ...events.slice(0, 8).map(e=>({ type: "일정", when: evWhen(e), title: e.ko || e.th })),
+  ];
+
+  const upcomingCal = (aiCalCache?.events || [])
+    .filter(e=>(e.d2 || e.d) >= date && e.d <= addDays(date, 10))
+    .slice(0, 12)
+    .map(e=>({ date: e.d, end: e.d2, time: e.s ? `${e.s}-${e.e||""}` : "종일", title: e.t, loc: e.loc || "" }));
+
+  return {
+    scope,
+    selected_date: date,
+    week_monday: wk,
+    staff: staffSummary,
+    board: upcomingBoard,
+    company_calendar_next_10_days: upcomingCal,
+  };
+}
+
+function renderAiMarkdown(md){
+  const lines = String(md || "").split(/\r?\n/);
+  let html = "", inUl = false;
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  for (const raw of lines){
+    const l = raw.trim();
+    if (!l){ if (inUl){ html += "</ul>"; inUl = false; } continue; }
+    if (/^#{1,4}\s+/.test(l)){
+      if (inUl){ html += "</ul>"; inUl = false; }
+      html += `<h4>${inline(l.replace(/^#{1,4}\s+/, ""))}</h4>`;
+    } else if (/^[-*•]\s+/.test(l)){
+      if (!inUl){ html += "<ul>"; inUl = true; }
+      html += `<li>${inline(l.replace(/^[-*•]\s+/, ""))}</li>`;
+    } else {
+      if (inUl){ html += "</ul>"; inUl = false; }
+      html += `<div>${inline(l)}</div>`;
+    }
+  }
+  if (inUl) html += "</ul>";
+  return html || esc(md);
+}
+
+function openAiModal(initialTab){
+  if (!D) return;
+  const startTab = initialTab || (getAiKey() ? "brief" : "settings");
+  const date = dates[idx] || D.current;
+  admModal(`<h3>✨ Claude AI 어시스턴트</h3>
+    <div class="ai-tabs" id="aiTabs">
+      <button type="button" data-t="brief">📋 오피스 브리핑</button>
+      <button type="button" data-t="tr">🌐 한↔태 번역</button>
+      <button type="button" data-t="settings">⚙️ API 설정</button>
+    </div>
+    <div id="aiP_brief">
+      <div class="ai-ctl">
+        <select id="aiScope"><option value="today">오늘 브리핑 (${esc(label(date))})</option><option value="week">이번 주 브리핑 (주간 목표 포함)</option></select>
+        <select id="aiLang"><option value="ko">한국어 요약</option><option value="th">สรุปภาษาไทย</option></select>
+        <button type="button" class="pri" id="aiRunBrief">✨ 브리핑 생성</button>
+      </div>
+      <div class="ai-out muted" id="aiBriefOut">브리핑 생성 버튼을 누를 때만 Claude API가 실행되어 오늘의 업무 현황, 도움 필요 항목, 부재, 주요 일정을 정리해 드려요.</div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" id="aiCopyBrief" hidden>📋 복사</button>
+        <button type="button" class="pri" data-close>닫기</button>
+      </div>
+    </div>
+    <div id="aiP_tr" hidden>
+      <div class="ai-pend" id="aiPendBox"></div>
+      <div class="ai-ctl">
+        <select id="aiDir"><option value="ko2th">한국어 → 태국어 (공지·지시·메시지)</option><option value="th2ko">태국어 → 한국어 (직원 보고 확인)</option></select>
+        <button type="button" class="pri" id="aiRunTr">✨ 번역하기</button>
+      </div>
+      <textarea class="ai-ta" id="aiTrIn" placeholder="번역할 문장을 입력하세요. (@직원명과 CGN THAI 프로그램명이 자동으로 반영됩니다)"></textarea>
+      <div class="ai-out muted" id="aiTrOut">번역 결과가 여기에 표시됩니다.</div>
+      <div class="row" style="margin-top:8px">
+        <button type="button" id="aiCopyTr" hidden>📋 복사</button>
+        <button type="button" class="pri" data-close>닫기</button>
+      </div>
+    </div>
+    <div id="aiP_settings" hidden>
+      <p class="ai-note">Claude API 키는 <b>이 브라우저(localStorage)에만 저장</b>되며 Firebase나 GitHub에 저장되지 않습니다.<br>모든 AI 기능은 <b>자동 실행되지 않으며</b>, 직접 버튼을 눌렀을 때만 호출됩니다.</p>
+      <label style="font-size:13px;font-weight:600">Anthropic Claude API Key</label>
+      <input id="aiKeyIn" type="password" placeholder="sk-ant-..." value="${esc(getAiKey())}" autocomplete="off">
+      <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">사용할 모델</label>
+      <select id="aiModelSel" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px;font-size:14px">${AI_MODELS.map(([id,nm])=>`<option value="${id}" ${id===getAiModel()?"selected":""}>${esc(nm)}</option>`).join("")}</select>
+      <div class="row" style="justify-content:space-between">
+        <button type="button" id="aiKeyDel" style="color:#a33">키 삭제</button>
+        <div style="display:flex;gap:6px">
+          <button type="button" id="aiKeyTest">연결 테스트</button>
+          <button type="button" class="pri" id="aiKeySave">저장</button>
+          <button type="button" data-close>닫기</button>
+        </div>
+      </div>
+      <p id="aiSetMsg" class="ai-ok"></p>
+    </div>`, w=>{
+      w.querySelector(".admbox").classList.add("wide");
+      w.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>w.remove());
+      const switchTab = t => {
+        w.querySelectorAll("#aiTabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===t));
+        ["brief","tr","settings"].forEach(k=>{ w.querySelector("#aiP_"+k).hidden = k!==t; });
+      };
+      w.querySelectorAll("#aiTabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.t));
+      switchTab(startTab);
+
+      // Briefing tab
+      const scopeEl = w.querySelector("#aiScope"), langEl = w.querySelector("#aiLang");
+      const outEl = w.querySelector("#aiBriefOut"), copyB = w.querySelector("#aiCopyBrief"), runB = w.querySelector("#aiRunBrief");
+      let lastBriefRaw = "";
+      const showCached = () => {
+        const k = `${date}|${scopeEl.value}|${langEl.value}`;
+        if (aiBriefCache[k]){
+          lastBriefRaw = aiBriefCache[k];
+          outEl.classList.remove("muted");
+          outEl.innerHTML = renderAiMarkdown(lastBriefRaw);
+          copyB.hidden = false;
+        }
+      };
+      scopeEl.onchange = showCached; langEl.onchange = showCached; showCached();
+      runB.onclick = async () => {
+        if (!getAiKey()){ switchTab("settings"); w.querySelector("#aiSetMsg").className="ai-err"; w.querySelector("#aiSetMsg").textContent="먼저 Claude API 키를 저장해 주세요."; return; }
+        runB.disabled = true; runB.textContent = "생성 중…"; copyB.hidden = true;
+        outEl.className = "ai-out muted"; outEl.textContent = "업무 보고와 일정을 분석하는 중입니다…";
+        try{
+          await loadCalendarForAi();
+          const snap = buildOfficeSnapshot(scopeEl.value);
+          const isTh = langEl.value === "th";
+          const sys = isTh
+            ? "You are the AI chief-of-staff assistant for CGN THAI office in Bangkok. Write a clear, concise executive office briefing in Thai based ONLY on the provided JSON snapshot. Use markdown headings (###) and short bullet points for: 1) ภาพรวมและงานที่เสร็จแล้ว 2) งานที่ติดปัญหา / ต้องการความช่วยเหลือ 3) การลา / ออกนอกสถานที่ / OT 4) กำหนดการและประกาศสำคัญ 5) ประเด็นที่ควรติดตาม. Do not invent facts."
+            : "You are the AI chief-of-staff assistant for CGN THAI (방콕 지사) director. Write a clear, concise executive office briefing in Korean based ONLY on the provided JSON snapshot. Translate any Thai-only task entries naturally into Korean. Use markdown headings (###) and short bullet points for: 1) 오늘/이번 주 핵심 현황 및 완료 2) 도움 필요·미완료·주의 항목 3) 부재·출장·근태(조기퇴근/야근) 4) 다가오는 공지 및 주요 일정 5) 지사장 체크 포인트. Do not invent facts.";
+          const text = await callClaudeAPI({
+            systemInstruction: sys + "\n" + aiGlossaryPrompt(),
+            input: JSON.stringify(snap),
+            maxTokens: 2048,
+          });
+          lastBriefRaw = text;
+          aiBriefCache[`${date}|${scopeEl.value}|${langEl.value}`] = text;
+          outEl.className = "ai-out";
+          outEl.innerHTML = renderAiMarkdown(text);
+          copyB.hidden = false;
+        }catch(e){
+          outEl.className = "ai-out ai-err";
+          outEl.textContent = "브리핑 생성 실패: " + (e.message || e);
+        }finally{
+          runB.disabled = false; runB.textContent = "✨ 브리핑 생성";
+        }
+      };
+      copyB.onclick = async () => {
+        try{ await navigator.clipboard.writeText(lastBriefRaw); copyB.textContent = "✓ 복사됨"; setTimeout(()=>copyB.textContent="📋 복사", 1500); }catch(e){}
+      };
+
+      // Translator tab
+      const trIn = w.querySelector("#aiTrIn"), trOut = w.querySelector("#aiTrOut"), trDir = w.querySelector("#aiDir"), trRun = w.querySelector("#aiRunTr"), trCopy = w.querySelector("#aiCopyTr");
+      let lastTrRaw = "";
+      trRun.onclick = async () => {
+        if (!getAiKey()){ switchTab("settings"); w.querySelector("#aiSetMsg").className="ai-err"; w.querySelector("#aiSetMsg").textContent="먼저 Claude API 키를 저장해 주세요."; return; }
+        const txt = trIn.value.trim();
+        if (!txt){ trIn.focus(); return; }
+        trRun.disabled = true; trRun.textContent = "번역 중…"; trCopy.hidden = true;
+        trOut.className = "ai-out muted"; trOut.textContent = "번역 중입니다…";
+        try{
+          const res = await aiTranslateText(txt, trDir.value, "CGN THAI 오피스 업무 커뮤니케이션");
+          lastTrRaw = res;
+          trOut.className = "ai-out"; trOut.textContent = res;
+          trCopy.hidden = false;
+        }catch(e){
+          trOut.className = "ai-out ai-err"; trOut.textContent = "번역 실패: " + (e.message || e);
+        }finally{
+          trRun.disabled = false; trRun.textContent = "✨ 번역하기";
+        }
+      };
+      trCopy.onclick = async () => {
+        try{ await navigator.clipboard.writeText(lastTrRaw); trCopy.textContent = "✓ 복사됨"; setTimeout(()=>trCopy.textContent="📋 복사", 1500); }catch(e){}
+      };
+
+      // Settings tab
+      const keyIn = w.querySelector("#aiKeyIn"), modSel = w.querySelector("#aiModelSel"), msgEl = w.querySelector("#aiSetMsg");
+      syncAiPendingUI(date);
+      w.querySelector("#aiKeySave").onclick = () => {
+        setAiKey(keyIn.value.trim());
+        setAiModel(modSel.value);
+        syncAiPendingUI(dates[idx]);
+        msgEl.className = "ai-ok";
+        msgEl.textContent = keyIn.value.trim() ? "✓ 이 브라우저에 저장되었습니다." : "API 키가 비워졌습니다.";
+      };
+      w.querySelector("#aiKeyDel").onclick = () => {
+        keyIn.value = ""; setAiKey("");
+        syncAiPendingUI(dates[idx]);
+        msgEl.className = "ai-ok"; msgEl.textContent = "브라우저에 저장된 API 키를 삭제했습니다.";
+      };
+      w.querySelector("#aiKeyTest").onclick = async () => {
+        const k = keyIn.value.trim();
+        if (!k){ msgEl.className="ai-err"; msgEl.textContent="API 키를 먼저 입력해 주세요."; return; }
+        msgEl.className = "ai-note"; msgEl.textContent = "Claude API 연결 확인 중…";
+        try{
+          const reply = await callClaudeAPI({
+            apiKey: k,
+            model: modSel.value,
+            input: "Reply with OK only.",
+            maxTokens: 16,
+          });
+          setAiKey(k); setAiModel(modSel.value);
+          syncAiPendingUI(dates[idx]);
+          msgEl.className = "ai-ok"; msgEl.textContent = `✓ 연결 성공 (${modSel.value}): ${reply.slice(0, 40)}`;
+        }catch(e){
+          msgEl.className = "ai-err"; msgEl.textContent = "연결 실패: " + (e.message || e);
+        }
+      };
+  });
+}
+document.getElementById("aiBtn").onclick = () => openAiModal();
 if (PUBLIC){
   document.getElementById("admBtn").onclick=openAdm;
   Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js")]).then(([appM,authM,fsM])=>{
