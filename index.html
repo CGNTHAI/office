@@ -72,11 +72,15 @@ button{font:inherit;color:inherit}
 .ibrow.ro,.ibrow.ro label,.ibrow.ro input{cursor:default}
 .ibm{flex:1;min-width:0}
 .ibm em{font-style:normal;font-size:11px;border-radius:8px;padding:1px 6px}.ibm em.morn{background:#ffe98a}.ibm em.eve{background:#e2d4ff}.ibm em.dir{background:#e5484d;color:#fff;font-weight:700}.ibm small{color:#888}.ibn{color:#5b3a9a}
-.admbox .ibadd{display:inline-block;margin-top:6px;border:1px solid #e5484d;background:#fff;color:#c62828;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
+.admbox .ibacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.admbox .ibadd{display:inline-block;margin-top:0;border:1px solid #e5484d;background:#fff;color:#c62828;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
 .admbox .ibadd:hover{background:#fff0eb}.admbox .ibadd:disabled{border-color:#9bd3b0;background:#f3fbf6;color:#2f8f4e;cursor:default}
+.ordcancel{border:1px solid #e5a3a6;background:#fff;color:#c62828;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.ordcancel:hover{background:#fff0eb}.ordcancel.ok{background:#e5484d;border-color:#e5484d;color:#fff}
 .tasks li.dir{background:#fff3ef;border:1px solid #f2b4b0}
+.tasks li.dir .ordcancel{grid-column:2;justify-self:start;margin-top:4px}
 .ochips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}.ochips button{border:1px solid #ddd;background:#fff;border-radius:999px;padding:3px 9px;font-size:12.5px;cursor:pointer;color:var(--ink)}.ochips button.on{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:700}
-.ordl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}.ordl li{background:#fff3ef;border:1px solid #f2b4b0;border-radius:10px;padding:8px 10px;font-size:13px;position:relative}.ordl .oh{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-right:22px;margin-bottom:3px}.ordl .ost{font-size:11px;border-radius:999px;padding:1px 7px;background:#ffe0d6;color:#b43222;font-weight:700}.ordl .ost.ok{background:#dff3e6;color:#237340}.ordl .del{position:absolute;top:6px;right:6px;border:0;background:none;color:#a33;cursor:pointer;font-size:14px}
+.ordl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}.ordl li{background:#fff3ef;border:1px solid #f2b4b0;border-radius:10px;padding:8px 10px;font-size:13px;position:relative}.ordl .oh{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-right:76px;margin-bottom:3px}.ordl .ost{font-size:11px;border-radius:999px;padding:1px 7px;background:#ffe0d6;color:#b43222;font-weight:700}.ordl .ost.ok{background:#dff3e6;color:#237340}.ordl .del{position:absolute;top:7px;right:7px}
 @media (max-width:700px){.tagbox,.tagbox.tl{position:static;width:auto;max-width:150px;margin-top:4px}.tagbox .tg,.tagbox.tl .tg{transform:none}}
 .tagbox .tn{display:block;margin-top:2px;font-style:italic;opacity:.85}
 .mbar{display:flex;flex-wrap:wrap;gap:5px;grid-column:1/-1;margin:2px 0 4px}.mbar button{border:1px solid #e8d77a;background:#fff8c9;border-radius:14px;padding:3px 9px;font-size:13px;cursor:pointer}.mbar small{color:#8a6d00}
@@ -1318,7 +1322,7 @@ function syncInboxBtn(id){
 }
 function tagListHTML(id, date){
   const tg = tagItems(date).filter(x=>x.from===id||x.to===id).sort((a,b)=>(b.order?1:0)-(a.order?1:0));
-  return tg.length ? `<h3>🏷️ ${T("태그","แท็ก")}</h3><ul class="tasks">${tg.map(x=>`<li class="${x.order?"dir":""}"><span class="pill" style="background:${x.order?"#e5484d":x.eve?"#8a63d2":"#c9a227"}">${x.order?"📢 ":""}${esc(pName(x.from))} → ${esc(pName(x.to))}</span><span class="ko">${esc(x.order?cleanTag(tText(x.t)):tText(x.t))}</span>${x.src==="n"&&noteText(x.t)?`<span class="note">↳ 💬 ${esc(noteText(x.t))}</span>`:""}</li>`).join("")}</ul>` : "";
+  return tg.length ? `<h3>🏷️ ${T("태그","แท็ก")}</h3><ul class="tasks">${tg.map(x=>`<li class="${x.order?"dir":""}"><span class="pill" style="background:${x.order?"#e5484d":x.eve?"#8a63d2":"#c9a227"}">${x.order?"📢 ":""}${esc(pName(x.from))} → ${esc(pName(x.to))}</span><span class="ko">${esc(x.order?cleanTag(tText(x.t)):tText(x.t))}</span>${x.src==="n"&&noteText(x.t)?`<span class="note">↳ 💬 ${esc(noteText(x.t))}</span>`:""}${x.order && adminUser && fdb ? `<button type="button" class="ordcancel" onclick="delDirOrder('${esc(x.eid)}',this,'${esc(x.to)}')">지시 취소</button>` : ""}</li>`).join("")}</ul>` : "";
 }
 async function addOrderToToday(id, x, btn){
   if (!fdb) return;
@@ -1361,9 +1365,13 @@ function openInbox(id){
           ? `<button type="button" class="ibadd" disabled>✅ ${T("오늘 할 일에 추가됨","เพิ่มในงานวันนี้แล้ว")}</button>`
           : `<button type="button" class="ibadd" data-add="${i}">＋ ${T("오늘 할 일에 추가","เพิ่มในงานวันนี้")}</button>`)
       : "";
+    const cancelBtn = x.order && id!=="dr" && adminUser && fdb
+      ? `<button type="button" class="ordcancel" data-cancel="${i}">지시 취소</button>`
+      : "";
+    const actBar = (addBtn || cancelBtn) ? `<div class="ibacts">${addBtn}${cancelBtn}</div>` : "";
     return `<div class="ibrow ${x.order?"dir ":""}${isAck(x)?"done":""}${canAck?"":" ro"}"><input type="checkbox" id="ibc_${i}" data-k="${esc(x.key)}" ${isAck(x)?"checked":""} ${canAck?"":"disabled"}>
       <div class="ibm"><label for="ibc_${i}"><b>${esc(pName(x.from))}</b> ${badge} <small>${label(x.date)}${x.tm?" "+x.tm:""}</small><br>
-      ${esc(cleanTag(tText(x.t)))}${x.src==="n"?`<br><span class="ibn">💬 ${esc(tagTxt(x))}</span>`:""}</label>${addBtn}</div></div>`;
+      ${esc(cleanTag(tText(x.t)))}${x.src==="n"?`<br><span class="ibn">💬 ${esc(tagTxt(x))}</span>`:""}</label>${actBar}</div></div>`;
   };
   const hint = canAck
     ? T("최근 7일 동안 나를 태그한 내용이에요. 읽은 다음 ✅ 체크하면 빨간 표시가 사라져요.","ข้อความที่แท็กถึงคุณใน 7 วันที่ผ่านมา อ่านแล้วกด ✅ เครื่องหมายสีแดงจะหายไปครับ")
@@ -1374,6 +1382,7 @@ function openInbox(id){
     <div class="row">${canAck?`<button type="button" id="ibAll">✅ ${T("모두 확인","อ่านทั้งหมดแล้ว")}</button>`:""}<button type="button" class="pri" id="ibX">${T("닫기","ปิด")}</button></div>`, w=>{
     w.querySelector("#ibX").onclick=()=>w.remove();
     w.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{ const x=list[+b.dataset.add]; if(x) addOrderToToday(id, x, b); });
+    w.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{ const x=list[+b.dataset.cancel]; if(x) delDirOrder(x.eid, b, id, ()=>{ w.remove(); if(editId) openDrawer(editId); openInbox(id); }); });
     if (!canAck) return;
     const save = async (keys, on) => {
       if (!keys.length) return;
@@ -1536,7 +1545,7 @@ function dirOrdersListHTML(){
     const ko = cleanTag(e.ko||e.th), th = e.th ? cleanTag(e.th) : "";
     return `<li><div class="oh">${stPills}<small style="color:var(--ink-soft)">${md(e.date)}${e.tm?" "+esc(e.tm):""}</small></div>
       <div>${esc(ko)}</div>${th && th!==ko ? `<div style="font-size:12px;color:var(--ink-soft);margin-top:2px">${esc(th)}</div>` : ""}
-      <button type="button" class="del" onclick="delDirOrder('${k}',this)" title="삭제">✕</button></li>`;
+      <button type="button" class="del ordcancel" onclick="delDirOrder('${k}',this)" title="업무 지시 취소">지시 취소</button></li>`;
   }).join("")}</ul>`;
 }
 function syncDirOrders(){ const el=document.getElementById("dirOrdList"); if (el) el.innerHTML = dirOrdersListHTML(); }
@@ -1609,14 +1618,34 @@ async function saveDirOrder(){
     m.textContent = "저장하지 못했어요."; btn.disabled = false; btn.textContent = "📢 지시 보내기";
   }
 }
-async function delDirOrder(k, btn){
+async function delDirOrder(k, btn, onlyUid, onDone){
   if (!adminUser || !fdb) return;
-  if (btn) btn.textContent = "…";
+  if (btn && btn.dataset.ok!=="1"){
+    btn.dataset.ok = "1"; btn.classList.add("ok");
+    btn.textContent = onlyUid ? `${pName(onlyUid)} 취소?` : "정말 취소?";
+    return;
+  }
+  if (btn){ btn.disabled = true; btn.textContent = "취소 중…"; }
   try{
-    await ffs.deleteDoc(ffs.doc(fdb,"office_events",k));
-    delete FEV[k];
-    render(); openDrawer("dr");
-  }catch(e){ if (btn) btn.textContent = "✕"; }
+    const cur = FEV[k];
+    const curTos = cur ? (Array.isArray(cur.to) && cur.to.length ? cur.to : [...new Set([...mentionsIn(cur.ko), ...mentionsIn(cur.th)])].filter(x=>x!=="dr")) : [];
+    const rest = onlyUid ? curTos.filter(u=>u!==onlyUid) : [];
+    if (onlyUid && cur && rest.length > 0){
+      const next = {...cur, to: rest, at: ffs.serverTimestamp()};
+      await ffs.setDoc(ffs.doc(fdb,"office_events",k), next);
+      FEV[k] = {...cur, to: rest};
+    } else {
+      await ffs.deleteDoc(ffs.doc(fdb,"office_events",k));
+      delete FEV[k];
+    }
+    render();
+    if (typeof onDone === "function") onDone();
+    else if (editId) openDrawer(editId);
+  }catch(e){
+    console.warn("delDirOrder", e.code || e);
+    if (btn){ btn.disabled = false; btn.dataset.ok = ""; btn.classList.remove("ok"); btn.textContent = "지시 취소"; }
+    alertLite("지시를 취소하지 못했어요.");
+  }
 }
 function openDrawer(id){
   editId = id;
