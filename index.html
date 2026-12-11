@@ -2241,9 +2241,9 @@ const AI_MODEL_STORAGE = "cgnGeminiModel";
 const AI_AUTO_TR_STORAGE = "cgnGeminiAutoTr";
 const THAI_RE = /[\u0E00-\u0E7F]/;
 const AI_MODELS = [
-  ["gemini-4-hydrogen", "Gemini 4 Hydrogen (추천 · 빠름/균형)"],
-  ["gemini-4-neon", "Gemini 4 Neon (고성능)"],
-  ["gemini-4-carbon", "Gemini 4 Carbon (최고 성능)"],
+  ["gemini-4-hydrogen", "Gemini 4 Hydrogen (추천 · 무료/유료 지원)"],
+  ["gemini-4-neon", "Gemini 4 Neon (고성능 · 유료 전용)"],
+  ["gemini-4-carbon", "Gemini 4 Carbon (최고 성능 · 유료 전용)"],
 ];
 const AI_FALLBACK_ORDER = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"];
 const aiBriefCache = {};
@@ -2279,7 +2279,12 @@ function extractInteractionText(resp){
 
 let aiLastUsedModel = "";
 
+function isFreeTierZeroErr(msg){
+  return /limit:\s*0\b.*free tier|not available on the free tier/i.test(String(msg || ""));
+}
+
 function isTransientAiError(status, msg){
+  if (isFreeTierZeroErr(msg)) return false;
   return status === 429 || status === 500 || status === 502 || status === 503 || status === 504
     || /high demand|overload|unavailable|temporarily|rate limit|resource exhausted/i.test(String(msg || ""));
 }
@@ -2292,13 +2297,15 @@ async function callGeminiInteraction({ input, systemInstruction, model, apiKey, 
     ? [primary, ...AI_FALLBACK_ORDER.filter(m=>m !== primary)]
     : [primary];
 
-  let lastErr = null;
+  let primaryErr = null, lastErr = null;
+  const backoff = [800, 1800, 3200];
   for (let c = 0; c < candidates.length; c++){
     const m = candidates[c];
+    const maxAttempts = c === 0 ? 4 : 1; // 선택한 기본 모델은 일시 혼잡 시 최대 3회 재시도
     const body = { model: m, input, store: false };
     if (systemInstruction) body.system_instruction = systemInstruction;
     if (responseFormat) body.response_format = responseFormat;
-    for (let attempt = 0; attempt < 2; attempt++){
+    for (let attempt = 0; attempt < maxAttempts; attempt++){
       try{
         const res = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
           method: "POST",
@@ -2311,28 +2318,33 @@ async function callGeminiInteraction({ input, systemInstruction, model, apiKey, 
         const data = await res.json().catch(()=>({}));
         if (!res.ok){
           const msg = data?.error?.message || `HTTP ${res.status}`;
-          lastErr = new Error(msg);
+          const err = new Error(msg);
+          if (c === 0) primaryErr = err;
+          if (!isFreeTierZeroErr(msg)) lastErr = err;
           if (isTransientAiError(res.status, msg)){
-            if (attempt === 0){ await new Promise(r=>setTimeout(r, 700)); continue; }
-            break; // try next fallback model
+            if (attempt < maxAttempts - 1){ await new Promise(r=>setTimeout(r, backoff[attempt] || 2000)); continue; }
+            break; // try next fallback model (for Paid Tier keys)
           }
-          throw lastErr;
+          if (c > 0 && isFreeTierZeroErr(msg)) break; // skip Paid-only fallback on Free Tier key
+          throw err;
         }
         const out = extractInteractionText(data);
         if (!out) throw new Error("응답 텍스트가 비어 있습니다.");
         aiLastUsedModel = m;
         return out;
       }catch(err){
-        lastErr = err;
+        if (c === 0) primaryErr = err;
+        if (!isFreeTierZeroErr(err?.message)) lastErr = err;
         if (isTransientAiError(0, err?.message)){
-          if (attempt === 0){ await new Promise(r=>setTimeout(r, 700)); continue; }
+          if (attempt < maxAttempts - 1){ await new Promise(r=>setTimeout(r, backoff[attempt] || 2000)); continue; }
           break;
         }
+        if (c > 0 && isFreeTierZeroErr(err?.message)) break;
         throw err;
       }
     }
   }
-  throw lastErr || new Error("Gemini API 호출에 실패했습니다.");
+  throw primaryErr || lastErr || new Error("Gemini API 호출에 실패했습니다.");
 }
 
 function aiGlossaryPrompt(){
@@ -2548,6 +2560,7 @@ async function aiBatchTranslatePending({ auto = false } = {}){
     return { translated: translatedCount, savedDocs };
   }catch(e){
     aiTrRunning = false;
+    if (isTransientAiError(0, e?.message)) items.forEach(it=>aiTrAttempted.delete(aiItemSig(it)));
     setAiTrNotice(`⚠️ 태국어 업무 번역 실패: ${e.message || e}`, 8000);
     if (!auto) alertLite("태국어 업무 번역 실패: " + (e.message || e));
     return { translated: 0, savedDocs: 0, error: e };

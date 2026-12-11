@@ -205,9 +205,12 @@ def translate_items_with_gemini(items, model=DEFAULT_MODEL, batch_size=30):
             for idx, it in enumerate(chunk)
         ]
         interaction = None
+        primary_err = None
         last_err = None
-        for cand in candidates:
-            for attempt in range(2):
+        backoff = (0.8, 1.8, 3.2)
+        for ci, cand in enumerate(candidates):
+            max_attempts = 4 if ci == 0 else 1
+            for attempt in range(max_attempts):
                 try:
                     interaction = client.interactions.create(
                         model=cand,
@@ -224,18 +227,25 @@ def translate_items_with_gemini(items, model=DEFAULT_MODEL, batch_size=30):
                         print(f"info: {model} 일시 혼잡으로 {cand} 모델로 자동 전환됨", file=sys.stderr)
                     break
                 except Exception as exc:
-                    last_err = exc
                     msg = str(exc).lower()
-                    if any(k in msg for k in ("high demand", "overload", "unavailable", "503", "429", "temporarily")):
-                        if attempt == 0:
-                            time.sleep(0.8)
+                    is_free_zero = "limit: 0" in msg and "free tier" in msg
+                    if ci == 0:
+                        primary_err = exc
+                    if not is_free_zero:
+                        last_err = exc
+                    if not is_free_zero and any(k in msg for k in ("high demand", "overload", "unavailable", "503", "429", "temporarily")):
+                        if attempt < max_attempts - 1:
+                            time.sleep(backoff[min(attempt, len(backoff) - 1)])
                             continue
+                        break
+                    if ci > 0 and is_free_zero:
                         break
                     raise
             if interaction is not None:
                 break
         if interaction is None:
-            raise RuntimeError(f"모든 Gemini 모델이 일시 혼잡 상태입니다: {last_err}") from last_err
+            err = primary_err or last_err
+            raise RuntimeError(f"Gemini API 요청 실패 ({model}): {err}") from err
         raw_text = interaction.output_text or ""
         parsed = json.loads(raw_text)
         ko_by_idx = {
