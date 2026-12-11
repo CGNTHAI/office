@@ -2243,8 +2243,9 @@ const THAI_RE = /[\u0E00-\u0E7F]/;
 const AI_MODELS = [
   ["gemini-4-hydrogen", "Gemini 4 Hydrogen (추천 · 빠름/균형)"],
   ["gemini-4-neon", "Gemini 4 Neon (고성능)"],
-  ["gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite (초고속/저비용)"],
+  ["gemini-4-carbon", "Gemini 4 Carbon (최고 성능)"],
 ];
+const AI_FALLBACK_ORDER = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"];
 const aiBriefCache = {};
 let aiCalCache = null;
 let aiTrRunning = false, aiTrNotice = "", aiTrNoticeTimer = null, aiAutoTrTimer = null;
@@ -2276,32 +2277,62 @@ function extractInteractionText(resp){
   return texts.join("\n").trim();
 }
 
-async function callGeminiInteraction({ input, systemInstruction, model, apiKey, responseFormat }){
+let aiLastUsedModel = "";
+
+function isTransientAiError(status, msg){
+  return status === 429 || status === 500 || status === 502 || status === 503 || status === 504
+    || /high demand|overload|unavailable|temporarily|rate limit|resource exhausted/i.test(String(msg || ""));
+}
+
+async function callGeminiInteraction({ input, systemInstruction, model, apiKey, responseFormat, allowFallback = true }){
   const key = (apiKey || getAiKey()).trim();
   if (!key) throw new Error("NO_KEY");
-  const body = {
-    model: model || getAiModel(),
-    input,
-    store: false,
-  };
-  if (systemInstruction) body.system_instruction = systemInstruction;
-  if (responseFormat) body.response_format = responseFormat;
-  const res = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": key,
-    },
-    body: JSON.stringify(body),
-  });
-  const data = await res.json().catch(()=>({}));
-  if (!res.ok){
-    const msg = data?.error?.message || `HTTP ${res.status}`;
-    throw new Error(msg);
+  const primary = model || getAiModel();
+  const candidates = allowFallback
+    ? [primary, ...AI_FALLBACK_ORDER.filter(m=>m !== primary)]
+    : [primary];
+
+  let lastErr = null;
+  for (let c = 0; c < candidates.length; c++){
+    const m = candidates[c];
+    const body = { model: m, input, store: false };
+    if (systemInstruction) body.system_instruction = systemInstruction;
+    if (responseFormat) body.response_format = responseFormat;
+    for (let attempt = 0; attempt < 2; attempt++){
+      try{
+        const res = await fetch("https://generativelanguage.googleapis.com/v1/interactions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": key,
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(()=>({}));
+        if (!res.ok){
+          const msg = data?.error?.message || `HTTP ${res.status}`;
+          lastErr = new Error(msg);
+          if (isTransientAiError(res.status, msg)){
+            if (attempt === 0){ await new Promise(r=>setTimeout(r, 700)); continue; }
+            break; // try next fallback model
+          }
+          throw lastErr;
+        }
+        const out = extractInteractionText(data);
+        if (!out) throw new Error("응답 텍스트가 비어 있습니다.");
+        aiLastUsedModel = m;
+        return out;
+      }catch(err){
+        lastErr = err;
+        if (isTransientAiError(0, err?.message)){
+          if (attempt === 0){ await new Promise(r=>setTimeout(r, 700)); continue; }
+          break;
+        }
+        throw err;
+      }
+    }
   }
-  const out = extractInteractionText(data);
-  if (!out) throw new Error("응답 텍스트가 비어 있습니다.");
-  return out;
+  throw lastErr || new Error("Gemini API 호출에 실패했습니다.");
 }
 
 function aiGlossaryPrompt(){
@@ -2822,7 +2853,8 @@ function openAiModal(initialTab){
           setAiKey(k); setAiModel(modSel.value); setAiAutoTr(!!autoChk.checked);
           aiTrAttempted.clear();
           syncAiPendingUI(dates[idx]);
-          msgEl.className = "ai-ok"; msgEl.textContent = `✓ 연결 성공 (${modSel.value}): ${reply.slice(0, 40)}`;
+          const fbNote = aiLastUsedModel && aiLastUsedModel !== modSel.value ? ` · ${modSel.value} 일시 혼잡으로 ${aiLastUsedModel} 자동 전환` : "";
+          msgEl.className = "ai-ok"; msgEl.textContent = `✓ 연결 성공 (${aiLastUsedModel || modSel.value}${fbNote}): ${reply.slice(0, 40)}`;
         }catch(e){
           msgEl.className = "ai-err"; msgEl.textContent = "연결 실패: " + (e.message || e);
         }

@@ -18,12 +18,14 @@ import os
 import pathlib
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 
 BASE = "https://firestore.googleapis.com/v1/projects/cgn-office/databases/(default)/documents/office_reports"
 THAI = re.compile(r"[\u0e00-\u0e7f]")
 DEFAULT_MODEL = "gemini-4-hydrogen"
+FALLBACK_MODELS = ["gemini-4-hydrogen", "gemini-4-neon", "gemini-4-carbon"]
 ROOT_DIR = pathlib.Path(__file__).resolve().parent.parent
 
 
@@ -190,6 +192,7 @@ def translate_items_with_gemini(items, model=DEFAULT_MODEL, batch_size=30):
 
     client = genai.Client()
     translated = []
+    candidates = [model] + [m for m in FALLBACK_MODELS if m != model]
 
     for start in range(0, len(items), max(1, batch_size)):
         chunk = items[start : start + max(1, batch_size)]
@@ -201,17 +204,38 @@ def translate_items_with_gemini(items, model=DEFAULT_MODEL, batch_size=30):
             }
             for idx, it in enumerate(chunk)
         ]
-        interaction = client.interactions.create(
-            model=model,
-            system_instruction=system_instruction,
-            input=json.dumps(payload, ensure_ascii=False),
-            response_format={
-                "type": "text",
-                "mime_type": "application/json",
-                "schema": response_schema,
-            },
-            store=False,
-        )
+        interaction = None
+        last_err = None
+        for cand in candidates:
+            for attempt in range(2):
+                try:
+                    interaction = client.interactions.create(
+                        model=cand,
+                        system_instruction=system_instruction,
+                        input=json.dumps(payload, ensure_ascii=False),
+                        response_format={
+                            "type": "text",
+                            "mime_type": "application/json",
+                            "schema": response_schema,
+                        },
+                        store=False,
+                    )
+                    if cand != model:
+                        print(f"info: {model} 일시 혼잡으로 {cand} 모델로 자동 전환됨", file=sys.stderr)
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    msg = str(exc).lower()
+                    if any(k in msg for k in ("high demand", "overload", "unavailable", "503", "429", "temporarily")):
+                        if attempt == 0:
+                            time.sleep(0.8)
+                            continue
+                        break
+                    raise
+            if interaction is not None:
+                break
+        if interaction is None:
+            raise RuntimeError(f"모든 Gemini 모델이 일시 혼잡 상태입니다: {last_err}") from last_err
         raw_text = interaction.output_text or ""
         parsed = json.loads(raw_text)
         ko_by_idx = {
