@@ -2320,7 +2320,21 @@ function aiGlossaryPrompt(){
     ...(D.staff || []).map(s=>`@${s.name}${s.kname ? ` (${s.kname})` : ""}`),
     D.director?.name ? `@${D.director.name}${D.director.kname ? ` (${D.director.kname})` : ""}` : "",
   ].filter(Boolean).join(", ");
-  return `CGN THAI (방콕 기독교 미디어 제작 오피스) 용어집:\n${projs}\n직원 멘션: ${names}`;
+  const christianGlossary = [
+    "- 예배 <-> นมัสการ (아침 예배 <-> นมัสการเช้า)",
+    "- 기도 / 기도 제목 <-> อธิษฐาน / หัวข้ออธิษฐาน",
+    "- 간증 <-> คำพยาน",
+    "- 설교 / 말씀 <-> คำเทศนา / พระวจนะ",
+    "- 성경 / 큐티 <-> พระคัมภีร์ / เฝ้าเดี่ยว",
+    "- 교회 <-> คริสตจักร",
+    "- 사역 / 선교 <-> พันธกิจ / มิชชัน",
+    "- 목사님 / 설교자 <-> ศาสนาจารย์ / อาจารย์ (Aj.)",
+    "- 선교사님 <-> มิชชันนารี",
+    "- 성도님 / 형제자매 <-> พี่น้อง",
+    "- 은혜 / 축복 / 감사 <-> พระคุณ / พระพร / ขอบคุณพระเจ้า",
+    "- 지사장 <-> ผู้อำนวยการ",
+  ].join("\n");
+  return `CGN THAI (방콕 기독교 미디어 사역 오피스) 프로그램 용어집:\n${projs}\n기독교 사역 용어집 (Thai Protestant Christian usage):\n${christianGlossary}\n직원 멘션: ${names}`;
 }
 
 async function aiTranslateText(text, dir, contextHint){
@@ -2329,8 +2343,14 @@ async function aiTranslateText(text, dir, contextHint){
   const isKo2Th = dir === "ko2th";
   const systemInstruction = [
     isKo2Th
-      ? "You are a bilingual Korean-to-Thai workplace translator for CGN THAI in Bangkok. Translate Korean into natural, polite Thai suitable for office colleagues."
-      : "You are a bilingual Thai-to-Korean workplace translator for CGN THAI in Bangkok. Translate Thai into concise, natural Korean for an office dashboard.",
+      ? "You are a bilingual Korean-to-Thai translator for the MALE director of CGN THAI (a Protestant Christian media ministry office in Bangkok). Translate Korean into natural, warm, polite Thai suitable for Thai Christian ministry colleagues."
+      : "You are a bilingual Thai-to-Korean translator for CGN THAI (a Protestant Christian media ministry office in Bangkok). Translate Thai into concise, natural Korean suitable for a Korean Christian ministry office dashboard.",
+    isKo2Th
+      ? "CRITICAL SPEAKER GENDER RULE: The speaker is MALE. ALWAYS use male polite Thai particles (ครับ, นะครับ) and male first-person pronoun (ผม) when appropriate. NEVER use female particles or pronouns (ค่ะ, คะ, นะคะ, ดิฉัน, หนู)."
+      : "Use natural Korean Protestant Christian ministry terminology when translating Christian terms (e.g., นมัสการ->예배, คำพยาน->간증, คำเทศนา->설교, คริสตจักร->교회, อธิษฐาน->기도, พันธกิจ->사역, อาจารย์/Aj. in ministry/shooting context->목사님 or 강사님).",
+    isKo2Th
+      ? "Use authentic Thai Protestant Christian terminology where relevant (e.g., คริสตจักร, นมัสการ, อธิษฐาน, คำพยาน, พระวจนะ, พันธกิจ, อาจารย์/ศาสนาจารย์, พระคุณ, พระพร)."
+      : "",
     "Preserve every @mention (e.g. @Jay, @Ox, @Pin), dates, times, episode numbers, and emojis accurately.",
     contextHint ? `Context: ${contextHint}` : "",
     aiGlossaryPrompt(),
@@ -2419,8 +2439,8 @@ async function aiBatchTranslatePending(){
   setAiTrNotice(`✨ 미번역 태국어 업무 ${items.length}건을 Claude로 번역하는 중…`);
 
   const systemInstruction = [
-    "You are a professional Thai-to-Korean translator for CGN THAI (a Christian media production office in Bangkok).",
-    "Translate each Thai workplace task or progress note into concise, natural Korean for an office dashboard.",
+    "You are a professional Thai-to-Korean translator for CGN THAI (a Protestant Christian media ministry office in Bangkok).",
+    "Translate each Thai workplace task or progress note into concise, natural Korean for an office dashboard, reflecting Protestant Christian ministry context accurately (e.g., นมัสการ->예배, คำพยาน->간증, คำเทศนา->설교, คริสตจักร->교회, อธิษฐาน->기도, พันธกิจ->사역, อาจารย์/Aj.->목사님/강사님).",
     "Preserve every @mention (e.g. @Jay, @Ox, @Pin) EXACTLY as written, and keep episode numbers, week labels (W1, EP12), and dates clear.",
     aiGlossaryPrompt(),
     'Return ONLY a valid JSON object in this exact format (no markdown, no extra text): {"translations":[{"idx":0,"ko":"한국어 번역"}]}',
@@ -2721,8 +2741,8 @@ function openAiModal(initialTab){
           const snap = buildOfficeSnapshot(scopeEl.value);
           const isTh = langEl.value === "th";
           const sys = isTh
-            ? "You are the AI chief-of-staff assistant for CGN THAI office in Bangkok. Write a clear, concise executive office briefing in Thai based ONLY on the provided JSON snapshot. Use markdown headings (###) and short bullet points for: 1) ภาพรวมและงานที่เสร็จแล้ว 2) งานที่ติดปัญหา / ต้องการความช่วยเหลือ 3) การลา / ออกนอกสถานที่ / OT 4) กำหนดการและประกาศสำคัญ 5) ประเด็นที่ควรติดตาม. Do not invent facts."
-            : "You are the AI chief-of-staff assistant for CGN THAI (방콕 지사) director. Write a clear, concise executive office briefing in Korean based ONLY on the provided JSON snapshot. Translate any Thai-only task entries naturally into Korean. Use markdown headings (###) and short bullet points for: 1) 오늘/이번 주 핵심 현황 및 완료 2) 도움 필요·미완료·주의 항목 3) 부재·출장·근태(조기퇴근/야근) 4) 다가오는 공지 및 주요 일정 5) 지사장 체크 포인트. Do not invent facts.";
+            ? "You are the AI chief-of-staff assistant for the MALE director of CGN THAI (a Protestant Christian media ministry office in Bangkok). Write a clear, concise executive office briefing in Thai based ONLY on the provided JSON snapshot. Use male polite Thai style (ครับ/นะครับ, NEVER ค่ะ/คะ/นะคะ) and authentic Thai Protestant Christian ministry terminology. Use markdown headings (###) and short bullet points for: 1) ภาพรวมและงานที่เสร็จแล้ว 2) งานที่ติดปัญหา / ต้องการความช่วยเหลือ 3) การลา / ออกนอกสถานที่ / OT 4) กำหนดการและประกาศสำคัญ 5) ประเด็นที่ควรติดตาม. Do not invent facts."
+            : "You are the AI chief-of-staff assistant for CGN THAI (방콕 기독교 미디어 사역 지사) director. Write a clear, concise executive office briefing in Korean based ONLY on the provided JSON snapshot. Translate any Thai-only task entries naturally into Korean using authentic Protestant Christian ministry terminology. Use markdown headings (###) and short bullet points for: 1) 오늘/이번 주 핵심 현황 및 완료 2) 도움 필요·미완료·주의 항목 3) 부재·출장·근태(조기퇴근/야근) 4) 다가오는 공지 및 주요 일정 5) 지사장 체크 포인트. Do not invent facts.";
           const text = await callClaudeAPI({
             systemInstruction: sys + "\n" + aiGlossaryPrompt(),
             input: JSON.stringify(snap),
