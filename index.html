@@ -2235,6 +2235,7 @@ function alertLite(m){ admModal(`<p>${esc(m)}</p><div class="row"><button class=
 
 /* ===== Claude AI 관리자 어시스턴트 (수동 클릭 시에만 실행 · 브라우저 localStorage 키 전용) ===== */
 const AI_KEY_STORAGE = "cgnClaudeApiKey";
+const AI_WS_STORAGE = "cgnClaudeWorkspaceId";
 const AI_MODEL_STORAGE = "cgnClaudeModel";
 const THAI_RE = /[\u0E00-\u0E7F]/;
 const AI_MODELS = [
@@ -2248,6 +2249,8 @@ let aiTrRunning = false, aiTrNotice = "", aiTrNoticeTimer = null;
 
 function getAiKey(){ try{ return (localStorage.getItem(AI_KEY_STORAGE)||"").trim(); }catch(e){ return ""; } }
 function setAiKey(k){ try{ if(k) localStorage.setItem(AI_KEY_STORAGE, k.trim()); else localStorage.removeItem(AI_KEY_STORAGE); }catch(e){} }
+function getAiWs(){ try{ return (localStorage.getItem(AI_WS_STORAGE)||"").trim(); }catch(e){ return ""; } }
+function setAiWs(v){ try{ if(v) localStorage.setItem(AI_WS_STORAGE, v.trim()); else localStorage.removeItem(AI_WS_STORAGE); }catch(e){} }
 function getAiModel(){
   try{
     const m = localStorage.getItem(AI_MODEL_STORAGE);
@@ -2257,9 +2260,10 @@ function getAiModel(){
 }
 function setAiModel(m){ try{ localStorage.setItem(AI_MODEL_STORAGE, m); }catch(e){} }
 
-async function callClaudeAPI({ input, systemInstruction, model, apiKey, maxTokens = 2048 }){
+async function callClaudeAPI({ input, systemInstruction, model, apiKey, workspaceId, maxTokens = 2048 }){
   const key = (apiKey || getAiKey()).trim();
   if (!key) throw new Error("NO_KEY");
+  const ws = (workspaceId !== undefined ? workspaceId : getAiWs()).trim();
   const body = {
     model: model || getAiModel(),
     max_tokens: maxTokens,
@@ -2267,16 +2271,19 @@ async function callClaudeAPI({ input, systemInstruction, model, apiKey, maxToken
   };
   if (systemInstruction) body.system = systemInstruction;
 
+  const headers = {
+    "content-type": "application/json",
+    "x-api-key": key,
+    "anthropic-version": "2023-06-01",
+    "anthropic-dangerous-direct-browser-access": "true",
+  };
+  if (ws) headers["anthropic-workspace-id"] = ws;
+
   let lastErr = null;
   for (let attempt = 0; attempt < 2; attempt++){
     const res = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        "x-api-key": key,
-        "anthropic-version": "2023-06-01",
-        "anthropic-dangerous-direct-browser-access": "true",
-      },
+      headers,
       body: JSON.stringify(body),
     });
     const data = await res.json().catch(()=>({}));
@@ -2668,6 +2675,8 @@ function openAiModal(initialTab){
       <p class="ai-note">Claude API 키는 <b>이 브라우저(localStorage)에만 저장</b>되며 Firebase나 GitHub에 저장되지 않습니다.<br>모든 AI 기능은 <b>자동 실행되지 않으며</b>, 직접 버튼을 눌렀을 때만 호출됩니다.</p>
       <label style="font-size:13px;font-weight:600">Anthropic Claude API Key</label>
       <input id="aiKeyIn" type="password" placeholder="sk-ant-..." value="${esc(getAiKey())}" autocomplete="off">
+      <label style="font-size:13px;font-weight:600">Workspace ID <small style="font-weight:400;color:var(--ink-soft)">(선택 · 워크스페이스 미지정 키일 때만 입력)</small></label>
+      <input id="aiWsIn" type="text" placeholder="wrkspc_... (비워 두어도 됨)" value="${esc(getAiWs())}" autocomplete="off">
       <label style="font-size:13px;font-weight:600;display:block;margin-bottom:4px">사용할 모델</label>
       <select id="aiModelSel" style="width:100%;padding:9px;border:1px solid #ccc;border-radius:10px;margin-bottom:10px;font-size:14px">${AI_MODELS.map(([id,nm])=>`<option value="${id}" ${id===getAiModel()?"selected":""}>${esc(nm)}</option>`).join("")}</select>
       <div class="row" style="justify-content:space-between">
@@ -2760,32 +2769,34 @@ function openAiModal(initialTab){
       };
 
       // Settings tab
-      const keyIn = w.querySelector("#aiKeyIn"), modSel = w.querySelector("#aiModelSel"), msgEl = w.querySelector("#aiSetMsg");
+      const keyIn = w.querySelector("#aiKeyIn"), wsIn = w.querySelector("#aiWsIn"), modSel = w.querySelector("#aiModelSel"), msgEl = w.querySelector("#aiSetMsg");
       syncAiPendingUI(date);
       w.querySelector("#aiKeySave").onclick = () => {
         setAiKey(keyIn.value.trim());
+        setAiWs(wsIn.value.trim());
         setAiModel(modSel.value);
         syncAiPendingUI(dates[idx]);
         msgEl.className = "ai-ok";
         msgEl.textContent = keyIn.value.trim() ? "✓ 이 브라우저에 저장되었습니다." : "API 키가 비워졌습니다.";
       };
       w.querySelector("#aiKeyDel").onclick = () => {
-        keyIn.value = ""; setAiKey("");
+        keyIn.value = ""; wsIn.value = ""; setAiKey(""); setAiWs("");
         syncAiPendingUI(dates[idx]);
         msgEl.className = "ai-ok"; msgEl.textContent = "브라우저에 저장된 API 키를 삭제했습니다.";
       };
       w.querySelector("#aiKeyTest").onclick = async () => {
-        const k = keyIn.value.trim();
+        const k = keyIn.value.trim(), ws = wsIn.value.trim();
         if (!k){ msgEl.className="ai-err"; msgEl.textContent="API 키를 먼저 입력해 주세요."; return; }
         msgEl.className = "ai-note"; msgEl.textContent = "Claude API 연결 확인 중…";
         try{
           const reply = await callClaudeAPI({
             apiKey: k,
+            workspaceId: ws,
             model: modSel.value,
             input: "Reply with OK only.",
             maxTokens: 16,
           });
-          setAiKey(k); setAiModel(modSel.value);
+          setAiKey(k); setAiWs(ws); setAiModel(modSel.value);
           syncAiPendingUI(dates[idx]);
           msgEl.className = "ai-ok"; msgEl.textContent = `✓ 연결 성공 (${modSel.value}): ${reply.slice(0, 40)}`;
         }catch(e){
