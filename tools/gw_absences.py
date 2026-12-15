@@ -21,6 +21,7 @@ KIND = {
  "경조휴가": ("leave","특별휴가","ลาพิเศษ"),
  "경조사":   ("leave","특별휴가","ลาพิเศษ"),
  "청원휴가": ("leave","특별휴가","ลาพิเศษ"),
+ "사외교육": ("trip","사외 교육","อบรมภายนอก"),
  "국내출장": ("trip","출장","ไปทำงานต่างจังหวัด"),
  "해외출장": ("trip","해외 출장","ไปทำงานต่างประเทศ"),
 }
@@ -48,7 +49,7 @@ for e in evs:
         if sh >= 12: half, ko, th = "pm", "오후 대휴", "หยุดชดเชยครึ่งวันบ่าย"
         elif eh <= 13: half, ko, th = "am", "오전 대휴", "หยุดชดเชยครึ่งวันเช้า"
     to = dt.date.fromisoformat(b)
-    back = to if (half == "am" or typ == "trip") else nextwork(to)   # 출장은 끝나는 날이 복귀일(그날 자리는 비움)
+    back = to if (half == "am" or (typ == "trip" and k != "사외교육")) else nextwork(to)   # 출장은 끝나는 날이 복귀일(그날 자리는 비움)
     item = {"id": sid, "from": a, "to": b, "type": typ, "ko": ko, "th": th, "back": back.isoformat(), "src": "gw"}
     if half: item["half"] = half   # 대시보드가 시간대에 맞춰 표시
     if typ == "trip" and sid in old_where and old_where[sid].get("where"):

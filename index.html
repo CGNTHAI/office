@@ -832,7 +832,7 @@ function absence(id, date){
     return true;
   });
 }
-const absIcon = a => a.type==="trip" ? "✈️" : (String(a.ko||"").includes("병가") || String(a.th||"").includes("ลาป่วย")) ? "🏥" : (String(a.ko||"").includes("특별") || String(a.th||"").includes("พิเศษ")) ? "🌿" : "🌴";
+const absIcon = a => (String(a.ko||"").includes("교육") || String(a.th||"").includes("อบรม")) ? "📚" : a.type==="trip" ? "✈️" : (String(a.ko||"").includes("병가") || String(a.th||"").includes("ลาป่วย")) ? "🏥" : (String(a.ko||"").includes("특별") || String(a.th||"").includes("พิเศษ")) ? "🌿" : "🌴";
 const showBack = a => a.type==="trip" || a.to > a.from;   // 하루짜리 연차·반차는 복귀일을 말하지 않음
 const md = s => { const d=parse(s); return `${d.getUTCMonth()+1}/${d.getUTCDate()}`; };
 function report(id, date){ return (D.days[date]||{})[id]; }
