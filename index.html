@@ -59,6 +59,9 @@ button{font:inherit;color:inherit}
 .tagbox.tl{left:auto;right:calc(50% + 58px)}.tagbox.tl .tg{transform:rotate(-1.5deg)}
 .tagbox .tg.eve{background:#efe6ff;border-color:#b79ce6}.tagbox .tg.eve b{color:#5b3a9a}
 .tagbox .tg.dir{background:#fff0eb;border:1.5px solid #e5484d;box-shadow:0 2px 5px #e5484d26}.tagbox .tg.dir b{color:#c62828}
+.tagbox .tg.car{background:#eef8ff;border:1px solid #7cc2e8}.tagbox .tg.car b{color:#0b6b99}
+.tagbox .tg.car.new{background:#e3f4ff;border:1.5px solid #0c8fc9;box-shadow:0 2px 5px #0c8fc92a}
+.dr .tagbox{top:68px}
 .tagbox .tg.old{background:#eeeeee;border-color:#cfcfcf;filter:grayscale(1);opacity:.75}.tagbox .tg.old b{color:#666}
 .ibx{position:absolute;top:44px;left:calc(50% + 26px);min-width:22px;height:22px;border-radius:11px;background:#e5484d;color:#fff;font:800 14px/22px system-ui;text-align:center;box-shadow:0 0 0 2px #fff,0 2px 4px #0003;z-index:4;cursor:pointer;animation:ibp 1.6s infinite}
 .ibx i{position:absolute;top:-7px;right:-9px;background:#fff;color:#e5484d;border:1px solid #e5484d;border-radius:8px;font:700 10px/13px system-ui;padding:0 4px;font-style:normal}
@@ -68,16 +71,18 @@ button{font:inherit;color:inherit}
 .ibrow label{cursor:pointer;display:block}
 .ibrow input{width:20px!important;height:20px;flex:none;margin:2px 0 0;padding:0;cursor:pointer}
 .ibrow.dir{background:#fff0eb;border:1.5px solid #e5484d}
-.ibrow.done{background:#f1f1f1;border-color:#ddd;opacity:.6}.ibrow.dir.done{border-width:1px}
+.ibrow.car{background:#eef8ff;border:1.5px solid #0c8fc9}
+.ibrow.done{background:#f1f1f1;border-color:#ddd;opacity:.6}.ibrow.dir.done,.ibrow.car.done{border-width:1px}
 .ibrow.ro,.ibrow.ro label,.ibrow.ro input{cursor:default}
 .ibm{flex:1;min-width:0}
-.ibm em{font-style:normal;font-size:11px;border-radius:8px;padding:1px 6px}.ibm em.morn{background:#ffe98a}.ibm em.eve{background:#e2d4ff}.ibm em.dir{background:#e5484d;color:#fff;font-weight:700}.ibm small{color:#888}.ibn{color:#5b3a9a}
+.ibm em{font-style:normal;font-size:11px;border-radius:8px;padding:1px 6px}.ibm em.morn{background:#ffe98a}.ibm em.eve{background:#e2d4ff}.ibm em.dir{background:#e5484d;color:#fff;font-weight:700}.ibm em.car{background:#0c8fc9;color:#fff;font-weight:700}.ibm em.car.van{background:#0f9488}.ibm em.when{background:#ffe1cc;color:#8a3d12;font-weight:700}.ibm small{color:#888}.ibn{color:#5b3a9a}
 .admbox .ibacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
 .admbox .ibadd{display:inline-block;margin-top:0;border:1px solid #e5484d;background:#fff;color:#c62828;border-radius:8px;padding:4px 10px;font-size:12.5px;font-weight:700;cursor:pointer}
 .admbox .ibadd:hover{background:#fff0eb}.admbox .ibadd:disabled{border-color:#9bd3b0;background:#f3fbf6;color:#2f8f4e;cursor:default}
 .ordcancel{border:1px solid #e5a3a6;background:#fff;color:#c62828;border-radius:8px;padding:3px 9px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
 .ordcancel:hover{background:#fff0eb}.ordcancel.ok{background:#e5484d;border-color:#e5484d;color:#fff}
 .tasks li.dir{background:#fff3ef;border:1px solid #f2b4b0}
+.tasks li.car{background:#f2f9ff;border:1px solid #b5dcf2}
 .tasks li.dir .ordcancel{grid-column:2;justify-self:start;margin-top:4px}
 .ochips{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}.ochips button{border:1px solid #ddd;background:#fff;border-radius:999px;padding:3px 9px;font-size:12.5px;cursor:pointer;color:var(--ink)}.ochips button.on{background:#e5484d;border-color:#e5484d;color:#fff;font-weight:700}
 .ordl{list-style:none;padding:0;margin:8px 0 0;display:flex;flex-direction:column;gap:6px}.ordl li{background:#fff3ef;border:1px solid #f2b4b0;border-radius:10px;padding:8px 10px;font-size:13px;position:relative}.ordl .oh{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding-right:76px;margin-bottom:3px}.ordl .ost{font-size:11px;border-radius:999px;padding:1px 7px;background:#ffe0d6;color:#b43222;font-weight:700}.ordl .ost.ok{background:#dff3e6;color:#237340}.ordl .del{position:absolute;top:7px;right:7px}
@@ -1085,7 +1090,7 @@ function render(){
   // @태그 상자
   const tg = tagItems(date);
   floor.querySelectorAll(".desk[data-id]").forEach(d=>{ const h = date===D.current ? tagBoxHTML(d.dataset.id, tg) : ""; if(h) d.insertAdjacentHTML("beforeend", h);
-    const n = date===D.current && fdb ? inboxCount(d.dataset.id) : 0; if (n) d.insertAdjacentHTML("beforeend", `<span class="ibx" data-ibx="${d.dataset.id}" title="${T("새 태그","แท็กใหม่")} ${n}">!${n>1?`<i>${n}</i>`:""}</span>`); });
+    const n = date===D.current && fdb ? inboxCount(d.dataset.id) : 0; if (n) d.insertAdjacentHTML("beforeend", `<span class="ibx" data-ibx="${d.dataset.id}" title="${d.dataset.id==="dr"?T("새 알림","แจ้งเตือนใหม่"):T("새 태그","แท็กใหม่")} ${n}">!${n>1?`<i>${n}</i>`:""}</span>`); });
 
   // bubbles
   const cyc = {};
@@ -1278,13 +1283,39 @@ function tagItems(date){
   return items;
 }
 const pName = id => id==="dr" ? (D.director.name||"Yohan") : (D.staff.find(s=>s.id===id)||{}).name || id;
-/* 수신함: 최근 7일 동안 나를 태그한 것. 확인(체크) 전까지 빨간 표시 */
+/* 수신함: 최근 7일 동안 나를 태그한 것 (+ 지사장님은 차량 예약). 확인(체크) 전까지 빨간 표시 */
 let INBOX = {};   // {id: {key:true}}
+let CAR_BOOKS = [];  // cgn-rental bookings (Freed / Van, 취소 제외)
+const carName = r => r==="car1" ? "Freed" : r==="car2" ? "Van" : r;
+const carIcon = r => r==="car2" ? "🚐" : "🚗";
+const carStartDay = b => String(b.start||"").slice(0,10);
+const carEndDay = b => { const ed=String(b.end||"").slice(0,10), eh=String(b.end||"").slice(11); return eh==="00" ? addDays(ed,-1) : ed; };
+function carRange(b){
+  const sd = carStartDay(b), ed = carEndDay(b), sh = String(b.start||"").slice(11), eh = String(b.end||"").slice(11);
+  if (sh==="00" && eh==="00") return (sd===ed ? evDate(sd) : `${evDate(sd)}~${evDate(ed)}`) + " · " + T("하루 종일","ทั้งวัน");
+  const eLbl = eh==="00" ? "24:00" : `${eh}:00`;
+  return sd===ed ? `${evDate(sd)} ${sh}:00–${eLbl}` : `${evDate(sd)} ${sh}:00 ~ ${evDate(ed)} ${eLbl}`;
+}
+function carWhenTag(x){
+  const td = D.current, tm = addDays(td, 1);
+  if (x.date <= td && x.endDate >= td) return T("오늘","วันนี้");
+  if (x.date === tm) return T("내일","พรุ่งนี้");
+  return "";
+}
+function carItems(){
+  if (!D) return [];
+  const td = D.current;
+  return (CAR_BOOKS||[])
+    .filter(b => !b.canceled && (b.res==="car1" || b.res==="car2") && carEndDay(b) >= td)
+    .sort((a,b) => String(a.start||"").localeCompare(String(b.start||"")))
+    .map(b => ({ car:true, b, id:b.id, to:"dr", from:"car", date:carStartDay(b), endDate:carEndDay(b), tm:String(b.createdAt||"").slice(11,16), key:`${carEndDay(b)}|car|${b.id}` }));
+}
 function inboxItems(id){
   const from = addDays(D.current, -7), out = [];
   const ds = new Set([...Object.keys(D.days), ...Object.values(FEV||{}).filter(e=>e&&e.kind==="order"&&e.date).map(e=>e.date)]);
   [...ds].filter(d=>d>=from && d<=D.current).forEach(d=>tagItems(d).forEach(x=>{ if (x.to===id) out.push(x); }));
-  return out.sort((a,b)=> (b.date+(b.eve?"2":"1")+b.tm).localeCompare(a.date+(a.eve?"2":"1")+a.tm));
+  out.sort((a,b)=> (b.date+(b.eve?"2":"1")+b.tm).localeCompare(a.date+(a.eve?"2":"1")+a.tm));
+  return id==="dr" ? [...carItems(), ...out] : out;
 }
 const isAck = x => !!(INBOX[x.to]||{})[x.key];
 function inboxCount(id){ return inboxItems(id).filter(x=>!isAck(x)).length; }
@@ -1292,6 +1323,12 @@ const tagTxt = x => cleanTag(x.src==="n" ? noteText(x.t) : tText(x.t));
 function tgCard(x, cls){
   const sub = x.src==="n" ? `<span>${esc(cleanTag(tText(x.t)))}</span><span class="tn">💬 ${esc(tagTxt(x))}</span>` : `<span>${esc(tagTxt(x))}</span>`;
   return `<div class="tg ${cls}"><b>${cls.includes("yday")?T("어제 · ","เมื่อวาน · "):""}${x.order?"📢":"🏷️"} ${esc(pName(x.from))} → ${esc(pName(x.to))}</b>${sub}</div>`;
+}
+function carCard(x){
+  const b = x.b, when = carWhenTag(x), fresh = !isAck(x);
+  const head = `${carIcon(b.res)} ${when ? when+" · " : (fresh ? T("새 예약 · ","จองใหม่ · ") : "")}${carName(b.res)}`;
+  const sub = `${esc(b.who||"")}${b.purpose ? " · "+esc(b.purpose) : ""}`;
+  return `<div class="tg car${fresh?" new":""}"><b>${esc(head)}</b><span>${esc(carRange(b))}</span><span class="tn">${sub}</span></div>`;
 }
 function tagBoxHTML(id, items){
   const date = D.current, mine = items.filter(x=>x.from===id || x.to===id);
@@ -1301,14 +1338,21 @@ function tagBoxHTML(id, items){
   const morn = mine.filter(x=>!x.eve).sort(pri), eve = mine.filter(x=>x.eve).sort(pri);
   const yday = tagItems(prevWorkday(date)).filter(x=>x.to===id && !isAck(x)).sort(pri);
   const left = [...morn.map(x=>tgCard(x, clsOf(x, updated(x.from)?"old":""))), ...yday.map(x=>tgCard(x, x.order?"dir yday":"old yday"))];
-  const right = eve.map(x=>tgCard(x, clsOf(x, "eve")));
+  const carCards = id==="dr" ? carItems().filter(x=>!isAck(x) || !!carWhenTag(x))
+    .sort((a,b)=>(isAck(a)?1:0)-(isAck(b)?1:0) || a.date.localeCompare(b.date))
+    .map(carCard) : [];
+  const right = [...carCards, ...eve.map(x=>tgCard(x, clsOf(x, "eve")))];
   const col = (arr, c) => arr.length ? `<div class="tagbox ${c}">${arr.slice(0,2).join("")}${arr.length>2?`<div class="more">+${arr.length-2}</div>`:""}</div>` : "";
   return col(left,"tl") + col(right,"tr");
+}
+function inboxBtnLabel(id, n){
+  const nw = id==="dr" ? T("새 알림","แจ้งเตือนใหม่") : T("새 태그","แท็กใหม่");
+  return `📥 ${T("수신함","กล่องข้อความ")}${n?` · ${nw} ${n}`:""}`;
 }
 function inboxBtnHTML(id){
   if (!fdb) return "";
   const n = inboxCount(id);
-  return `<button class="editbtn" type="button" data-ibx-btn="${id}" style="background:${n?"#e5484d":"#fff"};color:${n?"#fff":"var(--ink)"};border:1px solid ${n?"#e5484d":"#ccc"}" onclick="openInbox('${id}')">📥 ${T("수신함","กล่องข้อความ")}${n?` · ${T("새 태그","แท็กใหม่")} ${n}`:""}</button>`;
+  return `<button class="editbtn" type="button" data-ibx-btn="${id}" style="background:${n?"#e5484d":"#fff"};color:${n?"#fff":"var(--ink)"};border:1px solid ${n?"#e5484d":"#ccc"}" onclick="openInbox('${id}')">${inboxBtnLabel(id, n)}</button>`;
 }
 function syncInboxBtn(id){
   if (!id) return;
@@ -1318,8 +1362,20 @@ function syncInboxBtn(id){
   btn.style.background = n ? "#e5484d" : "#fff";
   btn.style.color = n ? "#fff" : "var(--ink)";
   btn.style.borderColor = n ? "#e5484d" : "#ccc";
-  btn.textContent = `📥 ${T("수신함","กล่องข้อความ")}${n?` · ${T("새 태그","แท็กใหม่")} ${n}`:""}`;
+  btn.textContent = inboxBtnLabel(id, n);
 }
+function carDrawerHTML(){
+  const list = carItems();
+  if (!list.length) return "";
+  return `<h3>🚗 ${T("다가오는 차량 예약","การจองรถที่กำลังจะมาถึง")} <a href="https://cgnthai.github.io/rental/#book" target="_blank" rel="noopener" style="font-family:var(--body);font-size:12px;color:#0c8fc9;text-decoration:none">${T("예약 페이지 →","หน้าจองรถ →")}</a></h3>
+    <ul class="tasks">${list.map(x=>{
+      const b = x.b, when = carWhenTag(x), fresh = !isAck(x);
+      return `<li class="car"><span class="pill" style="background:${b.res==="car2"?"#0f9488":"#0c8fc9"}">${carIcon(b.res)} ${carName(b.res)}${when?" · "+when:""}${fresh?" 🆕":""}</span>
+        <span class="ko"><b>${esc(b.who||"")}</b> · ${esc(carRange(b))}</span>
+        <span class="note">${esc(b.purpose||"")}${b.note?`<br>📝 ${esc(b.note)}`:""}</span></li>`;
+    }).join("")}</ul>`;
+}
+function syncDirCars(){ const el=document.getElementById("dirCarList"); if (el) el.innerHTML = carDrawerHTML(); }
 function tagListHTML(id, date){
   const tg = tagItems(date).filter(x=>x.from===id||x.to===id).sort((a,b)=>(b.order?1:0)-(a.order?1:0));
   return tg.length ? `<h3>🏷️ ${T("태그","แท็ก")}</h3><ul class="tasks">${tg.map(x=>`<li class="${x.order?"dir":""}"><span class="pill" style="background:${x.order?"#e5484d":x.eve?"#8a63d2":"#c9a227"}">${x.order?"📢 ":""}${esc(pName(x.from))} → ${esc(pName(x.to))}</span><span class="ko">${esc(x.order?cleanTag(tText(x.t)):tText(x.t))}</span>${x.src==="n"&&noteText(x.t)?`<span class="note">↳ 💬 ${esc(noteText(x.t))}</span>`:""}${x.order && adminUser && fdb ? `<button type="button" class="ordcancel" onclick="delDirOrder('${esc(x.eid)}',this,'${esc(x.to)}')">지시 취소</button>` : ""}</li>`).join("")}</ul>` : "";
@@ -1357,6 +1413,12 @@ function openInbox(id){
   const todayTasks = report(id, D.current)?.tasks || [];
   const hasTask = x => { const k=cleanTag(x.t.ko)||cleanTag(x.t.th), th=cleanTag(x.t.th)||cleanTag(x.t.ko); return todayTasks.some(t=>t.ko===k || t.th===th); };
   const row = (x, i) => {
+    if (x.car){
+      const b = x.b, when = carWhenTag(x);
+      return `<div class="ibrow car ${isAck(x)?"done":""}${canAck?"":" ro"}"><input type="checkbox" id="ibc_${i}" data-k="${esc(x.key)}" ${isAck(x)?"checked":""} ${canAck?"":"disabled"}>
+        <div class="ibm"><label for="ibc_${i}"><b>${esc(b.who||"")}</b> <em class="car${b.res==="car2"?" van":""}">${carIcon(b.res)} ${carName(b.res)}</em>${when?` <em class="when">${when}</em>`:""} <small>${esc(carRange(b))}</small><br>
+        ${esc(b.purpose||"")}${b.note?`<br><span class="ibn">📝 ${esc(b.note)}</span>`:""}</label></div></div>`;
+    }
     const badge = x.order
       ? `<em class="dir">📢 ${T("지사장 지시","คำสั่งจากผู้อำนวยการ")}</em>`
       : `<em class="${x.eve?"eve":"morn"}">${x.eve?T("🌙 저녁 업데이트","🌙 อัปเดตตอนเย็น"):T("🌅 아침 계획","🌅 แผนตอนเช้า")}</em>`;
@@ -1373,12 +1435,17 @@ function openInbox(id){
       <div class="ibm"><label for="ibc_${i}"><b>${esc(pName(x.from))}</b> ${badge} <small>${label(x.date)}${x.tm?" "+x.tm:""}</small><br>
       ${esc(cleanTag(tText(x.t)))}${x.src==="n"?`<br><span class="ibn">💬 ${esc(tagTxt(x))}</span>`:""}</label>${actBar}</div></div>`;
   };
-  const hint = canAck
-    ? T("최근 7일 동안 나를 태그한 내용이에요. 읽은 다음 ✅ 체크하면 빨간 표시가 사라져요.","ข้อความที่แท็กถึงคุณใน 7 วันที่ผ่านมา อ่านแล้วกด ✅ เครื่องหมายสีแดงจะหายไปครับ")
-    : T("최근 7일 동안 지사장님을 태그한 내용이에요. 확인 체크는 관리자(🔒) 로그인 후 할 수 있어요.","ข้อความที่แท็กถึงผู้อำนวยการใน 7 วันที่ผ่านมา การเช็กยืนยันทำได้เฉพาะในโหมดผู้ดูแล (🔒) ครับ");
+  const hint = id==="dr"
+    ? (canAck
+        ? T("최근 7일 태그와 다가오는 차량 예약이에요. 읽은 다음 ✅ 체크하면 빨간 표시가 사라져요.","แท็กใน 7 วันที่ผ่านมาและการจองรถที่กำลังจะมาถึง อ่านแล้วกด ✅ เครื่องหมายสีแดงจะหายไปครับ")
+        : T("최근 7일 태그와 다가오는 차량 예약이에요. 확인 체크는 관리자(🔒) 로그인 후 할 수 있어요.","แท็กใน 7 วันที่ผ่านมาและการจองรถที่กำลังจะมาถึง การเช็กยืนยันทำได้เฉพาะในโหมดผู้ดูแล (🔒) ครับ"))
+    : T("최근 7일 동안 나를 태그한 내용이에요. 읽은 다음 ✅ 체크하면 빨간 표시가 사라져요.","ข้อความที่แท็กถึงคุณใน 7 วันที่ผ่านมา อ่านแล้วกด ✅ เครื่องหมายสีแดงจะหายไปครับ");
+  const emptyTxt = id==="dr"
+    ? T("📭 아직 새 태그나 차량 예약이 없어요","📭 ยังไม่มีแท็กหรือการจองรถ")
+    : T("📭 아직 태그된 내용이 없어요","📭 ยังไม่มีข้อความที่แท็กถึงคุณ");
   admModal(`<h3>📥 ${T(`${esc(pName(id))}의 수신함`,`กล่องข้อความของ ${esc(pName(id))}`)}</h3>
     <p class="hint" style="margin:0 0 6px">${hint}</p>
-    <div class="iblist">${list.length ? list.map(row).join("") : `<div class="empty">${T("📭 아직 태그된 내용이 없어요","📭 ยังไม่มีข้อความที่แท็กถึงคุณ")}</div>`}</div>
+    <div class="iblist">${list.length ? list.map(row).join("") : `<div class="empty">${emptyTxt}</div>`}</div>
     <div class="row">${canAck?`<button type="button" id="ibAll">✅ ${T("모두 확인","อ่านทั้งหมดแล้ว")}</button>`:""}<button type="button" class="pri" id="ibX">${T("닫기","ปิด")}</button></div>`, w=>{
     w.querySelector("#ibX").onclick=()=>w.remove();
     w.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{ const x=list[+b.dataset.add]; if(x) addOrderToToday(id, x, b); });
@@ -1388,7 +1455,7 @@ function openInbox(id){
       if (!keys.length) return;
       const cur = {...(INBOX[id]||{})}; keys.forEach(k=>{ if(on) cur[k]=true; else delete cur[k]; });
       const keep = addDays(D.current,-14); Object.keys(cur).forEach(k=>{ if(k.slice(0,10)<keep) delete cur[k]; });
-      INBOX[id]=cur; render(); syncInboxBtn(id); syncDirOrders();
+      INBOX[id]=cur; render(); syncInboxBtn(id); syncDirOrders(); syncDirCars();
       try{ await ffs.setDoc(ffs.doc(fdb,"office_inbox",id), {ack:cur, at:ffs.serverTimestamp()}); }catch(e){ console.warn("office_inbox", e.code); alertLite(T("저장하지 못했어요.","บันทึกไม่สำเร็จครับ")); }
     };
     w.querySelectorAll("input[data-k]").forEach(c=>c.onchange=()=>{ c.closest(".ibrow").classList.toggle("done", c.checked); save([c.dataset.k], c.checked); });
@@ -1656,6 +1723,7 @@ function openDrawer(id){
       <div class="dhead">${avatar({id:"dr"}, "working", false)}<div><h2>${esc(D.director.name||"")} <small style="font-weight:400;color:var(--ink-soft)">${esc(T(D.director.label, D.director.label_th||D.director.label))}</small></h2><div class="meta">${T("지사장실","ห้องผู้อำนวยการ")}</div></div></div>
       ${inboxBtnHTML(id)}
       ${tagListHTML(id, date)}
+      <div id="dirCarList">${carDrawerHTML()}</div>
       ${adminUser && fdb ? (()=>{ const cur=dirStatus(D.current).status; const b=(k,ic,ko)=>`<button type="button" class="editbtn" style="${cur===k?"":"background:#fff;color:var(--ink);border:1px solid #ccc"}" onclick="setDirStatus('${k}').then(()=>openDrawer('dr'))">${ic} ${ko}${cur===k?" ✓":""}</button>`;
         const lv = Object.entries(FEV).filter(([k,e])=>e.kind==="dirleave" && (e.to||e.from)>=D.current).sort((x,y)=>x[1].from.localeCompare(y[1].from));
         const cs = dirStatus(D.current);
@@ -2213,6 +2281,7 @@ function openEvForm(id, mode){
 })();
 /* 관리자 모드 (GitHub 페이지 전용): 장비렌탈과 같은 관리자 계정으로 로그인 */
 const FB_CONFIG={apiKey:"AIzaSyAu6MRkD7JxLSXGLDZ7mv3o1-pIUULzi18",authDomain:"cgn-office.firebaseapp.com",projectId:"cgn-office",storageBucket:"cgn-office.firebasestorage.app",messagingSenderId:"859616281186",appId:"1:859616281186:web:cc413a5de86b05ce3c073b"};
+const RENTAL_FB_CONFIG={apiKey:"AIzaSyDQc14PHuYCxUjoI0-8PLYGuTrQOMVvNeQ",authDomain:"cgn-rental.firebaseapp.com",projectId:"cgn-rental",storageBucket:"cgn-rental.firebasestorage.app",messagingSenderId:"665689013167",appId:"1:665689013167:web:81cda57f43bdee74b4cd5a"};
 let fa=null, fauth=null, adminUser=null;
 function paintAdm(){ const b=document.getElementById("admBtn"); if(!b) return; b.hidden=!PUBLIC; b.classList.toggle("on",!!adminUser); b.textContent = adminUser ? T("🔓 관리자","🔓 ผู้ดูแล") : "🔒"; b.title = adminUser ? "관리자 모드" : "관리자 로그인"; }
 function admModal(html, bind){ const w=document.createElement("div"); w.className="admwrap"; w.innerHTML=`<div class="admbox">${html}</div>`; w.addEventListener("click",e=>{ if(e.target===w) w.remove(); }); document.body.appendChild(w); bind(w); }
@@ -2865,9 +2934,20 @@ if (PUBLIC){
       ffs.onSnapshot(ffs.query(ffs.collection(fdb,"office_reports"), ffs.where("date",">=",since)), snap=>{ STAFF_DOCS={}; snap.forEach(d=>STAFF_DOCS[d.id]=d.data()); applyStaffDocs(); }, err=>console.warn("office_reports", err.code)); };
     startSync();
     ffs.onSnapshot(ffs.collection(fdb,"office_projects"), q=>{ PROJ_C = q.docs.map(d=>({_id:d.id, ...d.data()})).filter(x=>x.name).sort((a,b)=>a.name.localeCompare(b.name)); }, err=>console.warn("office_projects", err.code));
-    ffs.onSnapshot(ffs.collection(fdb,"office_inbox"), snap=>{ INBOX={}; snap.forEach(d=>INBOX[d.id]=(d.data().ack)||{}); if (D){ render(); syncInboxBtn(editId); syncDirOrders(); } }, err=>console.warn("office_inbox", err.code));
+    ffs.onSnapshot(ffs.collection(fdb,"office_inbox"), snap=>{ INBOX={}; snap.forEach(d=>INBOX[d.id]=(d.data().ack)||{}); if (D){ render(); syncInboxBtn(editId); syncDirOrders(); syncDirCars(); } }, err=>console.warn("office_inbox", err.code));
     ffs.onSnapshot(ffs.doc(fdb,"office_server","state"), d=>{ SERVER = d.exists() ? d.data() : null; if (D) render(); }, err=>console.warn("office_server", err.code));
     ffs.onSnapshot(ffs.collection(fdb,"office_events"), snap=>{ FEV={}; snap.forEach(d=>FEV[d.id]=d.data()); if (D){ render(); syncInboxBtn(editId); syncDirOrders(); } else renderEvents(); }, err=>console.warn("office_events", err.code));
+    // 장비렌탈(cgn-rental)의 차량 예약(Freed/Van) 읽기 전용 구독 — 오늘 이후 예약만 읽어 무료 한도 절약
+    try{
+      const rApp=appM.initializeApp(RENTAL_FB_CONFIG,"rental");
+      let rdb=null; try{ rdb=ffs.initializeFirestore(rApp,{localCache:ffs.persistentLocalCache({tabManager:ffs.persistentMultipleTabManager()})}); }catch(e){ rdb=ffs.getFirestore(rApp); }
+      const startCarSync=()=>{ if(!D){ setTimeout(startCarSync,300); return; }
+        ffs.onSnapshot(ffs.query(ffs.collection(rdb,"bookings"), ffs.where("end",">",D.current+" 00")), snap=>{
+          CAR_BOOKS=snap.docs.map(d=>({...d.data(),id:d.id})).filter(b=>!b.canceled && (b.res==="car1"||b.res==="car2"));
+          render(); syncInboxBtn(editId); syncDirCars();
+        }, err=>console.warn("rental bookings", err.code)); };
+      startCarSync();
+    }catch(e){ console.warn("rental init", e); }
     fa.onAuthStateChanged(fauth,u=>{ const was=!!adminUser; adminUser=u||null; STAFF=!adminUser;
       if(adminUser && !was) LANG="ko"; if(!adminUser && was) LANG="th";
       paintAdm(); if(D){ try{ closeDrawer(); }catch(e){} render(); tickClock(); if(window.drawLegend) drawLegend(); } });
