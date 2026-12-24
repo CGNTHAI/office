@@ -25,9 +25,10 @@ KIND = {
  "국내출장": ("trip","출장","ไปทำงานต่างจังหวัด"),
  "해외출장": ("trip","해외 출장","ไปทำงานต่างประเทศ"),
 }
+HOL = {"2026-12-25","2026-12-31","2027-01-01"}
 def nextwork(d):
     d += dt.timedelta(days=1)
-    while d.weekday() >= 5: d += dt.timedelta(days=1)
+    while d.weekday() >= 5 or d.isoformat() in HOL: d += dt.timedelta(days=1)
     return d
 evs = json.load(open(sys.argv[1], encoding="utf-8")); path = sys.argv[2]
 since = sys.argv[sys.argv.index("--from")+1] if "--from" in sys.argv else "0000"
