@@ -49,6 +49,10 @@ for e in evs:
         sh, eh = int(e["sda"][11:13]), int(e["eda"][11:13])
         if sh >= 12: half, ko, th = "pm", "오후 대휴", "หยุดชดเชยครึ่งวันบ่าย"
         elif eh <= 13: half, ko, th = "am", "오전 대휴", "หยุดชดเชยครึ่งวันเช้า"
+    elif k == "보건휴가" and a == b and len(e["sda"]) >= 16 and len(e["eda"]) >= 16:
+        sh, eh = int(e["sda"][11:13]), int(e["eda"][11:13])
+        if sh >= 12: half, ko, th = "pm", "오후 병가", "ลาป่วยครึ่งวันบ่าย"
+        elif eh <= 13: half, ko, th = "am", "오전 병가", "ลาป่วยครึ่งวันเช้า"
     to = dt.date.fromisoformat(b)
     back = to if (half == "am" or (typ == "trip" and k != "사외교육")) else nextwork(to)   # 출장은 끝나는 날이 복귀일(그날 자리는 비움)
     item = {"id": sid, "from": a, "to": b, "type": typ, "ko": ko, "th": th, "back": back.isoformat(), "src": "gw"}
