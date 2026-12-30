@@ -8,7 +8,7 @@ events.json: Google Calendar list_events 의 events 배열(또는 그걸 담은 
 import json, re, sys, datetime as dt
 OFF = re.compile(r"day\s*-?\s*off|dayoff|\bleave\b|ลางาน|ลาพักร้อน|ลาป่วย|ลากิจ|연차|휴가|병가", re.I)
 src, out = sys.argv[1], sys.argv[2]
-raw = json.load(open(src))
+raw = json.load(open(src, encoding="utf-8"))
 def flat(x):
     if isinstance(x, dict): return x.get("events", [x] if "start" in x else [])
     r = []
@@ -32,8 +32,8 @@ for e in flat(raw):
 evs.sort(key=lambda x: (x["d"], x.get("s", "")))
 new = {"updated": dt.datetime.now(dt.timezone(dt.timedelta(hours=7))).strftime("%Y-%m-%d %H:%M"), "events": evs}
 try:
-    old = json.load(open(out))
+    old = json.load(open(out, encoding="utf-8"))
     if old.get("events") == evs: print("변경 없음"); sys.exit(0)
 except Exception: pass
-json.dump(new, open(out, "w"), ensure_ascii=False, indent=0)
+json.dump(new, open(out, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
 print(f"{len(evs)}개 저장")

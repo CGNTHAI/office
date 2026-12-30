@@ -43,7 +43,7 @@ if sys.argv[1] == "list":
                 pend.append({"doc": name, "i": i, "f": "n", "th": nth})
     print(json.dumps(pend, ensure_ascii=False, indent=1))
 elif sys.argv[1] == "apply":
-    items = json.load(open(sys.argv[2]))
+    items = json.load(open(sys.argv[2], encoding="utf-8"))
     by = {}
     for it in items: by.setdefault(it["doc"], {}).setdefault(it["i"], {})[it.get("f", "ko")] = it["ko"]
     for name, m in by.items():
